@@ -11,7 +11,7 @@
 <title>Secret Santa 🎅</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Inter:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Playfair+Display:wght@500..700&family=Inter:wght@400..700&display=swap">
 <style>
   :root {
     --night: #081a13;
@@ -58,7 +58,6 @@
   }
   h1, h2, .greeting, .sub, .prompt { text-wrap: balance; }
   p { text-wrap: pretty; }
-  /* Tło: zorza u góry, ciepła poświata u dołu (fixed na pseudo-elemencie — działa też na iOS) */
   body::before {
     content: "";
     position: fixed; inset: 0;
@@ -77,7 +76,6 @@
   .hidden { display: none !important; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-  /* ---------- Nagłówek ---------- */
   .masthead { text-align: center; color: var(--cream); margin-bottom: 30px; }
   .kicker {
     display: inline-flex; align-items: center; gap: 10px;
@@ -85,7 +83,7 @@
     letter-spacing: .3em; text-transform: uppercase;
     color: var(--gold);
     margin-bottom: 12px;
-    padding-left: .3em; /* równoważy letter-spacing ostatniej litery */
+    padding-left: .3em;
   }
   .kicker::before, .kicker::after {
     content: ""; width: 24px; height: 1px;
@@ -109,9 +107,6 @@
   }
   .masthead .sub { margin: 14px auto 0; max-width: 32ch; color: var(--cream-dim); font-size: .98rem; }
 
-  /* =========================================================
-     Widok uczestnika — zdrapka
-     ========================================================= */
   .stage {
     min-height: 100vh; min-height: 100svh;
     display: flex; flex-direction: column; justify-content: center; align-items: center;
@@ -132,7 +127,6 @@
   .drawn-at { margin: 6px 0 0; font-size: .8rem; color: var(--cream-faint); }
   .stage .sub { color: var(--cream-dim); margin: 10px auto 0; max-width: 30ch; font-size: .95rem; transition: opacity .3s; }
 
-  /* Karta ze zdrapką — ten sam styl co karty w panelu organizatora */
   .reveal-card {
     width: min(100%, 380px);
     margin: clamp(20px, 4vh, 34px) auto 0;
@@ -150,7 +144,6 @@
     color: var(--muted);
   }
 
-  /* Zdrapka */
   .scratch {
     position: relative;
     border-radius: 16px;
@@ -166,7 +159,7 @@
   }
   .name {
     margin: 0;
-    font-family: var(--serif);
+    font-family: "Playfair Display", var(--serif);
     font-size: clamp(2.1rem, 10.5vw, 3.2rem);
     font-weight: 600;
     line-height: 1.08;
@@ -175,18 +168,17 @@
     overflow-wrap: anywhere;
     transition: filter .35s, opacity .35s;
   }
-  .scratch:not(.ready) .name { visibility: hidden; } /* nazwa niewidoczna, zanim folia się narysuje */
+  .scratch:not(.ready) .name { visibility: hidden; }
   .name.veiled { filter: blur(14px); opacity: .5; }
   #foil {
     position: absolute; inset: 0;
     width: 100%; height: 100%;
-    touch-action: none; /* palec drapie, a nie przewija stronę */
+    touch-action: none;
     cursor: pointer;
     transition: opacity .6s ease;
   }
   #foil.gone { opacity: 0; pointer-events: none; }
 
-  /* Stopka karty: podpowiedź + przycisk (przed i po zdrapaniu ten sam układ — nic nie skacze) */
   .card-foot {
     margin-top: 14px;
     min-height: 36px;
@@ -213,9 +205,6 @@
 
   .ornament { font-size: 2.4rem; color: var(--gold); margin-bottom: 14px; }
 
-  /* =========================================================
-     Panel organizatora
-     ========================================================= */
   #admin-view {
     padding: calc(48px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
   }
@@ -236,6 +225,7 @@
     background: var(--pine);
     color: var(--gold-2);
     font-family: var(--serif); font-weight: 600; font-size: 1rem;
+    font-variant-numeric: lining-nums;
     box-shadow: inset 0 0 0 1px rgba(212,173,90,.45);
   }
   .card-head h2 {
@@ -256,10 +246,9 @@
   }
   .count.bump { animation: bump .35s var(--spring); }
 
-  /* Formularze */
   .row { display: flex; gap: 8px; align-items: center; }
   input, select {
-    font: inherit; font-size: 16px; /* 16px = brak auto-zoomu na iOS */
+    font: inherit; font-size: 16px;
     width: 100%; min-width: 0; flex: 1;
     height: 48px;
     padding: 0 14px;
@@ -284,7 +273,6 @@
   .excl-form { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) auto; gap: 8px; align-items: center; }
   .swap { color: var(--gold-3); font-weight: 700; }
 
-  /* Przyciski */
   button { font: inherit; color: inherit; cursor: pointer; }
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -327,11 +315,10 @@
     font-size: .72rem; line-height: 1;
     touch-action: manipulation;
   }
-  .x::before { content: ""; position: absolute; inset: -8px; } /* większy obszar dotyku */
+  .x::before { content: ""; position: absolute; inset: -8px; }
   .x:active, .x:focus-visible { background: var(--berry); color: #fff; outline: none; }
   @media (hover: hover) { .x:hover { background: var(--berry); color: #fff; } }
 
-  /* Pigułki */
   ul.chips { list-style: none; padding: 0; margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
   ul.chips li {
     display: inline-flex; align-items: center; gap: 8px;
@@ -357,7 +344,6 @@
     transition: background .25s;
   }
 
-  /* Komunikaty */
   .err {
     margin-top: 12px;
     padding: 10px 14px;
@@ -379,11 +365,9 @@
     color: #5b4a1f;
   }
 
-  /* Losowanie */
   .draw-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .draw-row .btn { height: 56px; border-radius: 16px; padding: 0 18px; }
 
-  /* Linki */
   ul.links { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
   ul.links li {
     display: grid;
@@ -415,7 +399,6 @@
   }
   body.mode-reveal footer { display: none; }
 
-  /* ---------- Telefon ---------- */
   @media (max-width: 540px) {
     #admin-view { padding-top: calc(36px + env(safe-area-inset-top)); }
     .card { padding: 20px 16px; border-radius: 22px; }
@@ -428,7 +411,6 @@
     ul.links.has-share .acts .btn { flex: 1; }
   }
 
-  /* ---------- Animacje ---------- */
   @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
   @keyframes chip-in { from { transform: scale(.8); opacity: 0; } }
   @keyframes bump { 50% { transform: scale(1.3); } }
@@ -448,7 +430,6 @@
 <canvas id="snow" class="fx" aria-hidden="true"></canvas>
 <main>
 
-  <!-- ===== Widok uczestnika ===== -->
   <section id="reveal-view" class="stage hidden">
     <header class="masthead">
       <span class="kicker">Losowanie prezentów</span>
@@ -489,7 +470,6 @@
     <p class="sub">Ten link jest nieprawidłowy lub uszkodzony.<br>Poproś organizatora o nowy.</p>
   </section>
 
-  <!-- ===== Panel organizatora ===== -->
   <section id="admin-view" class="hidden">
     <header class="masthead">
       <span class="kicker">Panel organizatora</span>
@@ -563,14 +543,13 @@ const $ = id => document.getElementById(id);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const buzz = pattern => { try { navigator.vibrate && navigator.vibrate(pattern); } catch {} };
 
-// ---------- Śnieg ----------
 (function snow() {
   const c = $("snow");
   if (reducedMotion) { c.remove(); return; }
   const ctx = c.getContext("2d");
   let w = 0, h = 0, flakes = [], last = performance.now();
   const make = anywhere => {
-    const z = Math.random(); // głębia: większe = bliżej, szybciej, jaśniej
+    const z = Math.random();
     return { x: Math.random() * w, y: anywhere ? Math.random() * h : -8, r: .6 + z * 2.1, vy: 14 + z * 40,
              ph: Math.random() * 6.28, vs: .4 + Math.random() * .8, a: .18 + z * .55 };
   };
@@ -602,7 +581,6 @@ const buzz = pattern => { try { navigator.vibrate && navigator.vibrate(pattern);
   requestAnimationFrame(tick);
 })();
 
-// ---------- Widok uczestnika ----------
 const token = new URLSearchParams(location.hash.slice(1)).get("t");
 if (token) {
   let ticket = null;
@@ -627,7 +605,6 @@ function initReveal({ g, r, drawnAt }) {
   const name = $("recipient");
   name.textContent = r;
 
-  // --- Złota folia do zdrapania ---
   const c = $("foil"), ctx = c.getContext("2d", { willReadFrequently: true });
   const d = Math.min(devicePixelRatio || 1, 3);
   let down = false, last = null, done = false, lastCheck = 0, touched = false;
@@ -639,7 +616,6 @@ function initReveal({ g, r, drawnAt }) {
   }
   sizeFoil();
   $("scratch").classList.add("ready");
-  // Po załadowaniu fontów karta może zmienić wysokość — przerysuj folię, jeśli nikt jeszcze nie drapał
   document.fonts?.ready.then(() => { if (!touched && !done) sizeFoil(); });
 
   const point = e => {
@@ -657,7 +633,6 @@ function initReveal({ g, r, drawnAt }) {
     ctx.stroke();
     last = p;
   }
-  // Ułamek zdrapanej powierzchni (próbkowanie co 16. piksel)
   function progress() {
     const data = ctx.getImageData(0, 0, c.width, c.height).data;
     let clear = 0, total = 0;
@@ -713,20 +688,17 @@ function paintFoil(ctx, w, h, d) {
   g.addColorStop(1, "#a8823a");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
-  // delikatne ukośne prążki
   ctx.globalAlpha = .07;
   ctx.strokeStyle = "#5b4314";
   ctx.lineWidth = d;
   ctx.beginPath();
   for (let x = -h; x < w; x += 5 * d) { ctx.moveTo(x, 0); ctx.lineTo(x + h, h); }
   ctx.stroke();
-  // metaliczny "szum"
   for (let i = 0, n = (w * h) / (90 * d * d); i < n; i++) {
     ctx.globalAlpha = .25;
     ctx.fillStyle = Math.random() < .5 ? "#fff" : "#7a5a1e";
     ctx.fillRect(Math.random() * w, Math.random() * h, d, d);
   }
-  // napis
   ctx.globalAlpha = 1;
   ctx.fillStyle = "rgba(92,64,18,.6)";
   ctx.textAlign = "center";
@@ -738,7 +710,6 @@ function paintFoil(ctx, w, h, d) {
   ctx.fillText("✦", w / 2 + 92 * d, h / 2);
 }
 
-// ---------- Panel organizatora ----------
 function initAdmin() {
   $("admin-view").classList.remove("hidden");
   const STORE = "secret-santa-admin";
@@ -756,7 +727,6 @@ function initAdmin() {
     el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
   }
 
-  // newPerson / newExcl: co właśnie dodano — tylko to dostaje animację wejścia
   function render({ newPerson, newExcl } = {}) {
     $("people-count").textContent = state.people.length;
     $("people").innerHTML = state.people.length
@@ -893,7 +863,7 @@ function initAdmin() {
       try {
         await navigator.share({ title: "Secret Santa 🎁", text: `${l.name}, oto Twój link do losowania Secret Santa 🎁`, url: l.url });
         markSent(+si);
-      } catch {} // anulowane przez użytkownika
+      } catch {}
     }
   };
   $("copy-all").onclick = async e => {

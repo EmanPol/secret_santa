@@ -1,9 +1,5 @@
-// Czysta logika Secret Santa: losowanie i kodowanie linków.
-// Ładowane w przeglądarce przez <script src="santa.js"> oraz w testach przez require().
 (function (root) {
   "use strict";
-
-  // ---------- Losowanie ----------
 
   function randomInt(n) {
     return root.crypto.getRandomValues(new Uint32Array(1))[0] % n;
@@ -17,10 +13,8 @@
     return a;
   }
 
-  // Losowe skojarzenie dawców z obdarowanymi (algorytm Kuhna, O(n³)), kolejność losowa.
-  // Zwraca { dawca: obdarowany } albo null, gdy pełne skojarzenie nie istnieje.
   function randomMatching(people, ok) {
-    const owner = new Map(); // obdarowany -> dawca
+    const owner = new Map();
     function tryAssign(g, seen) {
       for (const r of shuffle([...people])) {
         if (!ok(g, r) || seen.has(r)) continue;
@@ -37,9 +31,6 @@
 
   const MAX_TRIES = 20000;
 
-  // Losowanie: nikt nie losuje siebie ani osoby, z którą jest w parze wykluczenia.
-  // Zwraca obiekt { dawca: obdarowany } albo null, jeśli przypisanie nie istnieje.
-  // Losowanie z odrzucaniem daje każdemu poprawnemu układowi równe szanse.
   function draw(people, exclusions) {
     const banned = new Set(exclusions.flatMap(([a, b]) => [a + "\u0000" + b, b + "\u0000" + a]));
     const ok = (g, r) => g !== r && !banned.has(g + "\u0000" + r);
@@ -53,10 +44,8 @@
         return result;
       }
     }
-    return fallback; // bardzo ciasne wykluczenia: poprawny, choć nie idealnie równomierny wynik
+    return fallback;
   }
-
-  // ---------- Kodowanie linków (zaciemnienie, żeby nie dało się podejrzeć "na oko") ----------
 
   const KEY = new TextEncoder().encode("ho-ho-ho-mikolaj-2026-🎅");
 
@@ -72,11 +61,10 @@
   function xor(bytes, salt) {
     return bytes.map((b, i) => b ^ KEY[i % KEY.length] ^ salt[i % salt.length]);
   }
-  // drawnAt (opcjonalnie): moment losowania jako Date albo ms – wspólny dla wszystkich linków z jednego losowania.
   function encodeTicket(giver, recipient, drawnAt) {
-    const salt = root.crypto.getRandomValues(new Uint8Array(6)); // każdy link wygląda inaczej
+    const salt = root.crypto.getRandomValues(new Uint8Array(6));
     const payload = { g: giver, r: recipient };
-    if (drawnAt != null) payload.d = Math.floor(+drawnAt / 1000); // sekundy – krótszy link
+    if (drawnAt != null) payload.d = Math.floor(+drawnAt / 1000);
     const data = new TextEncoder().encode(JSON.stringify(payload));
     const out = new Uint8Array(salt.length + data.length);
     out.set(salt); out.set(xor(data, salt), salt.length);
@@ -88,7 +76,7 @@
     const obj = JSON.parse(new TextDecoder().decode(xor(all.slice(6), salt)));
     if (typeof obj.g !== "string" || typeof obj.r !== "string") throw new Error("bad");
     const out = { g: obj.g, r: obj.r };
-    if (Number.isFinite(obj.d)) out.drawnAt = new Date(obj.d * 1000); // starsze linki nie mają daty
+    if (Number.isFinite(obj.d)) out.drawnAt = new Date(obj.d * 1000);
     return out;
   }
 

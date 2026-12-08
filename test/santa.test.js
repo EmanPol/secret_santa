@@ -2,15 +2,12 @@ const { test, describe } = require("node:test");
 const assert = require("node:assert/strict");
 const { draw, randomMatching, encodeTicket, decodeTicket, formatDrawDate } = require("../santa.js");
 
-// ---------- Pomocnicze ----------
-
 const names = n => Array.from({ length: n }, (_, i) => "Osoba" + (i + 1));
 
 function isExcluded(exclusions, a, b) {
   return exclusions.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 }
 
-// Sprawdza wszystkie reguły losowania dla jednego wyniku.
 function assertValid(people, exclusions, result) {
   assert.ok(result, "oczekiwano wyniku, dostałem null");
   assert.deepEqual(Object.keys(result).sort(), [...people].sort(), "każdy musi być dawcą dokładnie raz");
@@ -21,7 +18,6 @@ function assertValid(people, exclusions, result) {
   }
 }
 
-// Wszystkie poprawne układy wyznaczone siłowo (dla małych n).
 function allValidAssignments(people, exclusions) {
   const out = [];
   const perm = [], used = new Set();
@@ -37,7 +33,6 @@ function allValidAssignments(people, exclusions) {
   return out;
 }
 
-// Deterministyczny PRNG do generowania przypadków testowych (powtarzalne konfiguracje).
 function mulberry32(seed) {
   return () => {
     seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
@@ -56,8 +51,6 @@ function randomExclusions(people, rnd, prob) {
 }
 
 const key = (people, result) => people.map(p => result[p]).join(",");
-
-// ---------- Losowanie: poprawność ----------
 
 describe("draw – reguły", () => {
   test("2 osoby losują siebie nawzajem", () => {
@@ -84,13 +77,11 @@ describe("draw – reguły", () => {
 
   test("wykluczenie działa w obie strony", () => {
     const people = ["A", "B", "C"];
-    // Przy 3 osobach są 2 cykle: A→B→C→A oraz A→C→B→A. Wykluczenie A⇄B wyklucza oba.
     assert.equal(draw(people, [["A", "B"]]), null);
   });
 
   test("niemożliwe konfiguracje zwracają null", () => {
     assert.equal(draw(["A", "B"], [["A", "B"]]), null);
-    // A wykluczona ze wszystkimi – nie ma komu dać prezentu
     const p = names(6);
     assert.equal(draw(p, p.slice(1).map(x => [p[0], x])), null);
   });
@@ -99,7 +90,7 @@ describe("draw – reguły", () => {
     const rnd = mulberry32(2026);
     let possible = 0, impossible = 0;
     for (let c = 0; c < 400; c++) {
-      const n = 2 + Math.floor(rnd() * 6); // 2..7 osób
+      const n = 2 + Math.floor(rnd() * 6);
       const people = names(n);
       const ex = randomExclusions(people, rnd, rnd() * 0.6);
       const valid = new Set(allValidAssignments(people, ex));
@@ -110,7 +101,6 @@ describe("draw – reguły", () => {
       }
       valid.size ? possible++ : impossible++;
     }
-    // upewnij się, że generator pokrył oba przypadki
     assert.ok(possible > 50 && impossible > 20, `possible=${possible} impossible=${impossible}`);
   });
 
@@ -128,8 +118,6 @@ describe("draw – reguły", () => {
   });
 });
 
-// ---------- Losowanie: wydajność ----------
-
 describe("draw – wydajność", () => {
   test("niemożliwa konfiguracja dla 40 osób kończy się szybko", () => {
     const p = names(40);
@@ -140,8 +128,6 @@ describe("draw – wydajność", () => {
   });
 
   test("bardzo ciasne wykluczenia dla 30 osób: poprawny wynik i szybko", () => {
-    // Każdy może dać prezent tylko 2 osobom – losowanie z odrzucaniem prawie nigdy nie trafia,
-    // więc działa ścieżka awaryjna (skojarzenie).
     const p = names(30);
     const ex = [];
     for (let i = 0; i < 30; i++)
@@ -155,12 +141,7 @@ describe("draw – wydajność", () => {
   });
 });
 
-// ---------- Losowanie: losowość ----------
-
 describe("draw – równomierność", () => {
-  // Każdy poprawny układ powinien wypadać równie często. Tolerancja ±15% przy ~1000
-  // oczekiwanych trafieniach to ~4.7σ, więc fałszywy alarm jest praktycznie niemożliwy,
-  // a wyraźne skrzywienie (np. 25%) zostanie wykryte.
   function checkUniform(people, ex) {
     const valid = allValidAssignments(people, ex);
     const N = valid.length * 1000;
@@ -191,10 +172,7 @@ describe("draw – równomierność", () => {
   });
 });
 
-// ---------- Losowanie: kolejne losowania na tym samym setupie ----------
-
 describe("draw – kolejne losowania są niezależne", () => {
-  // Ile osób ma tego samego obdarowanego w dwóch wynikach.
   const overlap = (a, b) => Object.keys(a).filter(g => a[g] === b[g]).length;
 
   test("4 osoby: dwa kolejne wyniki są identyczne tylko przypadkiem (~1/9)", () => {
@@ -206,7 +184,6 @@ describe("draw – kolejne losowania są niezależne", () => {
       if (key(people, cur) === key(people, prev)) same++;
       prev = cur;
     }
-    // oczekiwane ~1000 (9 możliwych układów); zawsze to samo dałoby 9000, przechodzenie po kolei – 0
     assert.ok(same > 800 && same < 1200, `identyczne kolejne wyniki: ${same} na ${N} (oczekiwano ~1000)`);
   });
 
@@ -219,14 +196,12 @@ describe("draw – kolejne losowania są niezależne", () => {
       const o = overlap(prev, cur);
       totalOverlap += o;
       if (o === people.length) identical++;
-      if (o >= people.length - 2) nearlySame++; // różnią się najwyżej zamianą jednej pary
+      if (o >= people.length - 2) nearlySame++;
       prev = cur;
     }
     const avg = totalOverlap / N;
-    // 1 334 961 możliwych układów – powtórka jest praktycznie niemożliwa
     assert.equal(identical, 0, "ten sam wynik dwa razy z rzędu");
     assert.ok(nearlySame <= 5, `prawie identyczne kolejne wyniki: ${nearlySame} na ${N}`);
-    // przy czystym losowaniu każdy ma 1/9 szans na tego samego obdarowanego → średnio ~1.1 osoby
     assert.ok(avg > 0.8 && avg < 1.5, `średnio ${avg.toFixed(2)} osób z tym samym obdarowanym (oczekiwano ~1.1)`);
   });
 
@@ -243,12 +218,9 @@ describe("draw – kolejne losowania są niezależne", () => {
       prev = cur;
     }
     assert.equal(identical, 0, "ten sam wynik dwa razy z rzędu");
-    // każdy ma 8–9 dozwolonych osób, więc średnio ok. 1.2 osoby z tym samym obdarowanym
     assert.ok(totalOverlap / N < 1.6, `średnio ${(totalOverlap / N).toFixed(2)} osób z tym samym obdarowanym`);
   });
 });
-
-// ---------- Skojarzenie awaryjne ----------
 
 describe("randomMatching", () => {
   test("zgodność z pełnym przeglądem", () => {
@@ -263,8 +235,6 @@ describe("randomMatching", () => {
     }
   });
 });
-
-// ---------- Linki ----------
 
 describe("encodeTicket / decodeTicket", () => {
   test("koduje i dekoduje parę bez zmian (w tym polskie znaki i emoji)", () => {
