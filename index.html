@@ -2,371 +2,497 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0e2a20">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#081a13">
+<meta name="color-scheme" content="dark light">
+<meta property="og:title" content="Secret Santa 🎁">
+<meta property="og:description" content="Ktoś czeka na Twój prezent. Otwórz i zobacz, kogo wylosowałeś/aś.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎁%3C/text%3E%3C/svg%3E">
 <title>Secret Santa 🎅</title>
 <style>
   :root {
-    --pine: #0e2a20;
-    --paper: #fffaf2;
-    --paper-2: #f5eee1;
-    --ink: #1f2a24;
-    --muted: #6d756f;
-    --line: #e8dfcf;
+    --night: #081a13;
+    --pine: #12382a;
+    --cream: #f6f0e3;
+    --cream-dim: rgba(246,240,227,.66);
+    --cream-faint: rgba(246,240,227,.42);
+    --paper: #fbf7ef;
+    --paper-2: #f2ebdc;
+    --ink: #1c2620;
+    --muted: #6b736d;
+    --line: #e6dcc8;
     --berry: #b3261e;
-    --berry-2: #8e1c16;
+    --berry-2: #8a1b15;
     --mint: #1f6f4f;
-    --gold: #c9a24a;
-    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --gold: #d4ad5a;
+    --gold-2: #f1d898;
+    --gold-3: #a8823a;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Noto Serif", serif;
     --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --ease-out: cubic-bezier(.2, .8, .2, 1);
+    --spring: cubic-bezier(.2, 1.4, .4, 1);
   }
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
+  html { -webkit-text-size-adjust: 100%; background: var(--night); }
   body {
     margin: 0;
-    min-height: 100vh;
+    min-height: 100vh; min-height: 100svh;
     font-family: var(--sans);
     font-size: 16px;
     line-height: 1.5;
     color: var(--ink);
-    background:
-      radial-gradient(1100px 520px at 50% -8%, #24563f 0%, transparent 65%),
-      radial-gradient(800px 400px at 50% 110%, #0a1f17 0%, transparent 70%),
-      var(--pine);
-    background-attachment: fixed;
+    background: var(--night);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
   }
-
-  /* ---------- Śnieg ---------- */
-  body::before, body::after {
+  /* Tło: zorza u góry, ciepła poświata u dołu (fixed na pseudo-elemencie — działa też na iOS) */
+  body::before {
     content: "";
     position: fixed; inset: 0;
-    pointer-events: none;
     z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(120% 55% at 50% -5%, rgba(40,98,72,.85) 0%, rgba(28,74,54,0) 62%),
+      radial-gradient(70% 40% at 85% 8%, rgba(212,173,90,.10) 0%, transparent 70%),
+      radial-gradient(90% 45% at 50% 105%, rgba(140,32,22,.22) 0%, transparent 70%),
+      var(--night);
   }
-  body::before {
-    background-image:
-      radial-gradient(1.6px 1.6px at 20px 30px, rgba(255,255,255,.75) 50%, transparent 52%),
-      radial-gradient(1.2px 1.2px at 90px 140px, rgba(255,255,255,.55) 50%, transparent 52%),
-      radial-gradient(2px 2px at 160px 70px, rgba(255,255,255,.6) 50%, transparent 52%),
-      radial-gradient(1.2px 1.2px at 210px 200px, rgba(255,255,255,.5) 50%, transparent 52%);
-    background-size: 240px 240px;
-    animation: snow-a 22s linear infinite;
-  }
-  body::after {
-    background-image:
-      radial-gradient(2.6px 2.6px at 60px 80px, rgba(255,255,255,.45) 50%, transparent 52%),
-      radial-gradient(2.2px 2.2px at 250px 260px, rgba(255,255,255,.35) 50%, transparent 52%),
-      radial-gradient(3px 3px at 310px 40px, rgba(255,255,255,.3) 50%, transparent 52%);
-    background-size: 380px 380px;
-    animation: snow-b 34s linear infinite;
-  }
-  @keyframes snow-a { to { background-position: 40px 240px; } }
-  @keyframes snow-b { to { background-position: -60px 380px; } }
+  canvas.fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #snow { z-index: 0; }
 
-  main {
-    position: relative; z-index: 1;
-    max-width: 680px;
-    margin: 0 auto;
-    padding: 56px 18px 40px;
-  }
+  main { position: relative; z-index: 1; max-width: 640px; margin: 0 auto; overflow-x: hidden; overflow-x: clip; }
+  .hidden { display: none !important; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   /* ---------- Nagłówek ---------- */
-  .masthead { text-align: center; margin-bottom: 36px; color: #f4efe4; }
+  .masthead { text-align: center; color: var(--cream); margin-bottom: 30px; }
   .kicker {
-    display: inline-block;
-    font-size: .75rem; font-weight: 600;
-    letter-spacing: .22em; text-transform: uppercase;
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: .68rem; font-weight: 600;
+    letter-spacing: .3em; text-transform: uppercase;
     color: var(--gold);
-    margin-bottom: 10px;
+    margin-bottom: 12px;
+    padding-left: .3em; /* równoważy letter-spacing ostatniej litery */
   }
+  .kicker::before, .kicker::after {
+    content: ""; width: 24px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold));
+  }
+  .kicker::after { transform: scaleX(-1); }
   h1 {
     font-family: var(--serif);
-    font-weight: 700;
-    font-size: clamp(2.4rem, 7vw, 3.4rem);
-    line-height: 1.05;
-    letter-spacing: -.01em;
+    font-weight: 600;
+    font-size: clamp(2.75rem, 12vw, 4.25rem);
+    line-height: 1;
+    letter-spacing: -.02em;
     margin: 0;
   }
-  .masthead .sub { margin: 12px auto 0; max-width: 34ch; color: rgba(244,239,228,.68); }
+  h1 em {
+    font-style: italic; font-weight: 500;
+    padding-right: .08em;
+    background: linear-gradient(180deg, var(--gold-2) 10%, var(--gold) 60%, var(--gold-3));
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent;
+  }
+  .masthead .sub { margin: 14px auto 0; max-width: 32ch; color: var(--cream-dim); font-size: .98rem; }
 
-  /* ---------- Karty ---------- */
+  /* =========================================================
+     Widok uczestnika — zdrapka
+     ========================================================= */
+  .stage {
+    min-height: 100vh; min-height: 100svh;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    padding: calc(24px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom));
+    text-align: center;
+    color: var(--cream);
+  }
+  .stage .masthead { margin-bottom: clamp(18px, 4.5vh, 40px); }
+  .stage h1 { font-size: clamp(2.3rem, 10.5vw, 3.3rem); }
+  .greeting {
+    font-family: var(--serif);
+    font-size: clamp(1.55rem, 6.8vw, 2.05rem);
+    font-weight: 500;
+    line-height: 1.2;
+    margin: 0;
+  }
+  .greeting em { color: var(--gold-2); }
+  .drawn-at { margin: 6px 0 0; font-size: .8rem; color: var(--cream-faint); }
+  .stage .sub { color: var(--cream-dim); margin: 10px auto 0; max-width: 30ch; font-size: .95rem; transition: opacity .3s; }
+
+  .prompt {
+    margin: clamp(18px, 3.5vh, 30px) 0 0;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 1.12rem;
+    color: var(--cream-dim);
+  }
+
+  /* Zdrapka */
+  .scratch {
+    position: relative;
+    width: min(100%, 340px);
+    margin: 12px auto 0;
+    border-radius: 20px;
+    overflow: hidden;
+    background: linear-gradient(180deg, #fffaf0, var(--paper-2));
+    box-shadow: 0 26px 50px -22px rgba(0,0,0,.7), 0 0 0 1px rgba(212,173,90,.55);
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .ticket {
+    position: relative;
+    min-height: 150px;
+    display: grid; place-items: center;
+    padding: 28px 22px;
+  }
+  .ticket::before {
+    content: "";
+    position: absolute; inset: 8px;
+    border: 1px dashed rgba(168,130,58,.55);
+    border-radius: 14px;
+    pointer-events: none;
+  }
+  .name {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: clamp(2.1rem, 10.5vw, 3.2rem);
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -.01em;
+    color: var(--berry);
+    overflow-wrap: anywhere;
+    transition: filter .35s, opacity .35s;
+  }
+  .scratch:not(.ready) .name { visibility: hidden; } /* nazwa niewidoczna, zanim folia się narysuje */
+  .name.veiled { filter: blur(14px); opacity: .5; }
+  #foil {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    touch-action: none; /* palec drapie, a nie przewija stronę */
+    cursor: pointer;
+    transition: opacity .6s ease;
+  }
+  #foil.gone { opacity: 0; pointer-events: none; }
+
+  .scratch-meta {
+    width: min(100%, 340px);
+    margin: 12px auto 0;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    text-align: left;
+  }
+  .scratch-meta span { font-size: .84rem; color: var(--cream-dim); }
+  .mini {
+    flex: none;
+    height: 34px; padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(246,240,227,.22);
+    background: rgba(246,240,227,.08);
+    color: var(--cream);
+    font-size: .8rem; font-weight: 600;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+  .mini:active { transform: scale(.96); }
+
+  .after { animation: rise .5s var(--ease-out) both; }
+  .shh { margin: 18px 0 0; color: var(--cream-dim); }
+  .ghost {
+    margin-top: 16px;
+    height: 42px; padding: 0 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(246,240,227,.18);
+    background: rgba(246,240,227,.07);
+    color: var(--cream);
+    font-size: .88rem; font-weight: 500;
+    touch-action: manipulation;
+  }
+  .ghost:active { transform: scale(.97); }
+
+  .ornament { font-size: 2.4rem; color: var(--gold); margin-bottom: 14px; }
+
+  /* =========================================================
+     Panel organizatora
+     ========================================================= */
+  #admin-view {
+    padding: calc(48px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
+  }
   .card {
     position: relative;
     background: var(--paper);
-    border-radius: 20px;
-    padding: 24px;
-    margin-bottom: 18px;
+    border-radius: 24px;
+    padding: 22px;
+    margin-bottom: 14px;
     box-shadow:
-      0 1px 0 rgba(255,255,255,.7) inset,
-      0 24px 48px -24px rgba(0,0,0,.55),
-      0 2px 6px rgba(0,0,0,.12);
+      0 1px 0 rgba(255,255,255,.8) inset,
+      0 30px 60px -30px rgba(0,0,0,.65),
+      0 2px 8px rgba(0,0,0,.14);
   }
-  .card-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 18px; }
+  .card-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 16px; }
   .step {
     flex: none;
-    width: 34px; height: 34px;
+    width: 32px; height: 32px;
     display: grid; place-items: center;
     border-radius: 50%;
-    background: var(--berry);
-    color: #fff;
-    font-family: var(--serif); font-weight: 700; font-size: 1.05rem;
-    box-shadow: 0 0 0 4px rgba(179,38,30,.12);
+    background: var(--pine);
+    color: var(--gold-2);
+    font-family: var(--serif); font-weight: 600; font-size: 1rem;
+    box-shadow: inset 0 0 0 1px rgba(212,173,90,.45);
   }
   .card-head h2 {
-    margin: 2px 0 0;
-    font-family: var(--serif);
-    font-size: 1.35rem;
-    line-height: 1.2;
+    margin: 1px 0 0;
+    font-family: var(--serif); font-weight: 600;
+    font-size: 1.3rem; line-height: 1.25;
     display: flex; align-items: center; gap: 10px;
   }
-  .card-head .hint { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+  .hint { margin: 3px 0 0; color: var(--muted); font-size: .88rem; line-height: 1.4; }
   .count {
-    font-family: var(--sans);
-    font-size: .75rem; font-weight: 600;
-    padding: 2px 9px;
+    display: inline-grid; place-items: center;
+    min-width: 24px; height: 22px; padding: 0 8px;
     border-radius: 999px;
     background: var(--paper-2);
     color: var(--muted);
+    font-family: var(--sans); font-size: .72rem; font-weight: 700;
   }
+  .count.bump { animation: bump .35s var(--spring); }
 
-  /* ---------- Formularze ---------- */
-  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  /* Formularze */
+  .row { display: flex; gap: 8px; align-items: center; }
   input, select {
-    font: inherit;
-    height: 46px;
+    font: inherit; font-size: 16px; /* 16px = brak auto-zoomu na iOS */
+    width: 100%; min-width: 0; flex: 1;
+    height: 48px;
     padding: 0 14px;
-    flex: 1; min-width: 140px;
     color: var(--ink);
     background: #fff;
     border: 1.5px solid var(--line);
-    border-radius: 12px;
+    border-radius: 14px;
     transition: border-color .15s, box-shadow .15s;
   }
-  input::placeholder { color: #a7aca8; }
-  input:focus, select:focus {
-    outline: none;
-    border-color: var(--mint);
-    box-shadow: 0 0 0 4px rgba(31,111,79,.14);
-  }
+  input::placeholder { color: #a5aaa6; }
+  input:focus, select:focus { outline: none; border-color: var(--mint); box-shadow: 0 0 0 4px rgba(31,111,79,.14); }
   select {
     appearance: none; -webkit-appearance: none;
-    padding-right: 38px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236d756f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    padding-right: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236b736d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 14px center;
+    text-overflow: ellipsis;
     cursor: pointer;
   }
-  select:disabled { opacity: .55; cursor: not-allowed; }
-  .swap { color: var(--gold); font-size: 1.2rem; font-weight: 700; }
+  select:disabled { opacity: .5; cursor: not-allowed; }
+  .excl-form { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) auto; gap: 8px; align-items: center; }
+  .swap { color: var(--gold-3); font-weight: 700; }
 
-  /* ---------- Przyciski ---------- */
-  button {
-    font: inherit; font-weight: 600;
-    height: 46px;
-    padding: 0 18px;
-    border: 0; border-radius: 12px;
-    background: var(--mint);
-    color: #fff;
-    cursor: pointer;
-    transition: transform .08s, filter .15s, background .15s, box-shadow .15s;
+  /* Przyciski */
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 48px; padding: 0 18px;
+    border: 0; border-radius: 14px;
+    background: var(--mint); color: #fff;
+    font-weight: 600;
+    white-space: nowrap;
+    touch-action: manipulation;
+    transition: transform .1s, background .15s, box-shadow .15s, filter .15s;
   }
-  button:hover { filter: brightness(1.08); }
-  button:active { transform: translateY(1px); }
-  button:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(31,111,79,.25); }
-  button.secondary {
-    background: transparent;
-    color: var(--ink);
-    box-shadow: inset 0 0 0 1.5px var(--line);
+  .btn:active { transform: scale(.97); }
+  .btn:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(31,111,79,.28); }
+  .btn.secondary { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
+  .btn.big {
+    height: 56px; padding: 0 28px;
+    font-size: 1.06rem;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #cc3b31, var(--berry-2));
+    box-shadow: 0 14px 28px -12px rgba(179,38,30,.85), inset 0 1px 0 rgba(255,255,255,.22);
   }
-  button.secondary:hover { filter: none; background: var(--paper-2); }
-  button.big {
-    height: 54px;
-    padding: 0 28px;
-    font-size: 1.08rem;
-    background: linear-gradient(180deg, #c7362d, var(--berry-2));
-    box-shadow: 0 10px 22px -10px rgba(179,38,30,.8), inset 0 1px 0 rgba(255,255,255,.2);
+  .btn.big:focus-visible { box-shadow: 0 0 0 4px rgba(179,38,30,.3); }
+  .btn.small { height: 40px; padding: 0 14px; font-size: .9rem; border-radius: 12px; }
+  .btn.copied, .btn.copied:hover { background: var(--mint); color: #fff; box-shadow: none; filter: none; }
+  @media (hover: hover) {
+    .btn:hover { filter: brightness(1.08); }
+    .btn.secondary:hover { filter: none; background: var(--paper-2); }
   }
-  button.big:focus-visible { box-shadow: 0 0 0 4px rgba(179,38,30,.3); }
-  button.small { height: 36px; padding: 0 14px; font-size: .9rem; }
-  button.x {
-    width: 26px; height: 26px; padding: 0;
+  .dice { display: inline-block; }
+  .rolling .dice { animation: roll .45s linear infinite; }
+  .rolling { pointer-events: none; }
+  .x {
+    position: relative;
+    flex: none;
+    width: 28px; height: 28px; padding: 0;
     display: grid; place-items: center;
-    border-radius: 50%;
+    border: 0; border-radius: 50%;
     background: transparent;
     color: var(--muted);
-    font-size: .8rem; line-height: 1;
+    font-size: .72rem; line-height: 1;
+    touch-action: manipulation;
   }
-  button.x:hover { filter: none; background: var(--berry); color: #fff; }
+  .x::before { content: ""; position: absolute; inset: -8px; } /* większy obszar dotyku */
+  .x:active, .x:focus-visible { background: var(--berry); color: #fff; outline: none; }
+  @media (hover: hover) { .x:hover { background: var(--berry); color: #fff; } }
 
-  /* ---------- Pigułki (uczestnicy, wykluczenia) ---------- */
-  ul.chips { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  /* Pigułki */
+  ul.chips { list-style: none; padding: 0; margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
   ul.chips li {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 5px 5px 5px 14px;
+    display: inline-flex; align-items: center; gap: 8px;
+    max-width: 100%;
+    padding: 4px;
     border-radius: 999px;
-    background: var(--paper-2);
+    background: #fff;
     border: 1px solid var(--line);
     font-weight: 500;
-    animation: chip-in .2s ease-out;
   }
-  ul.chips li .swap { font-size: 1rem; margin: 0 2px; }
-  ul.chips li.empty {
-    padding: 0; background: none; border: 0;
-    color: var(--muted); font-style: italic; font-weight: 400;
-    animation: none;
+  ul.chips li.new { animation: chip-in .35s var(--spring) both; }
+  ul.chips li.pair { padding-left: 14px; }
+  ul.chips .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  ul.chips li.empty { padding: 2px 0; background: none; border: 0; color: var(--muted); font-style: italic; font-weight: 400; }
+  .av {
+    flex: none;
+    width: 28px; height: 28px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: var(--c, var(--mint));
+    color: #fff;
+    font-size: .78rem; font-weight: 700;
+    transition: background .25s;
   }
-  @keyframes chip-in { from { transform: scale(.85); opacity: 0; } }
 
-  /* ---------- Komunikaty ---------- */
+  /* Komunikaty */
   .err {
     margin-top: 12px;
     padding: 10px 14px;
     border-radius: 12px;
     background: #fbe9e7;
     color: var(--berry-2);
-    font-size: .92rem;
+    font-size: .9rem;
+    animation: rise .25s var(--ease-out);
   }
   .err:empty { display: none; }
+  .meta { margin: 18px 0 0; font-size: .82rem; color: var(--muted); }
   .note {
-    margin: 20px 0 12px;
+    margin: 12px 0;
     padding: 12px 14px;
-    border-radius: 12px;
-    background: #fbf3dc;
-    border-left: 3px solid var(--gold);
-    font-size: .92rem;
+    border-radius: 14px;
+    background: #fbf1d6;
+    border: 1px solid #f0e0b0;
+    font-size: .9rem; line-height: 1.45;
     color: #5b4a1f;
   }
 
-  /* ---------- Linki ---------- */
+  /* Losowanie */
+  .draw-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .draw-row .btn { height: 56px; border-radius: 16px; padding: 0 18px; }
+
+  /* Linki */
   ul.links { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
   ul.links li {
     display: grid;
-    grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 12px;
-    padding: 8px 8px 8px 14px;
+    padding: 10px 10px 10px 12px;
     background: #fff;
     border: 1px solid var(--line);
-    border-radius: 14px;
+    border-radius: 16px;
+    animation: rise .45s var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 55ms);
   }
-  ul.links b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .link {
-    font-family: var(--mono); font-size: .78rem;
-    color: var(--muted);
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  }
-  button.copied, button.copied:hover { background: var(--mint); color: #fff; box-shadow: none; }
-  .actions { margin-top: 14px; }
-
-  /* ---------- Widok uczestnika ---------- */
-  .reveal { text-align: center; padding: 52px 28px 40px; margin-top: 28px; }
-  .reveal::before {
-    /* wstążka */
-    content: "";
-    position: absolute; top: 0; bottom: 0; left: 50%;
-    width: 22px; transform: translateX(-50%);
-    background: linear-gradient(90deg, rgba(179,38,30,.06), rgba(179,38,30,.11), rgba(179,38,30,.06));
-    pointer-events: none;
-  }
-  .reveal > * { position: relative; }
-  .reveal > .bow {
-    position: absolute;
-    top: -34px; left: 50%; transform: translateX(-50%);
-    font-size: 56px; line-height: 1;
-    filter: drop-shadow(0 6px 10px rgba(0,0,0,.3));
-  }
-  .drawn-at { font-size: .85rem; opacity: .7; margin: 0 0 12px; }
-  .greeting { font-family: var(--serif); font-size: 1.7rem; font-weight: 700; margin: 0 0 8px; }
-  .reveal .sub { color: var(--muted); margin: 0 auto 26px; max-width: 32ch; }
-  .label {
-    margin: 4px 0 0;
-    font-size: .75rem; font-weight: 600;
-    letter-spacing: .2em; text-transform: uppercase;
-    color: var(--muted);
-  }
-  .reveal .name {
-    display: inline-block;
-    margin: 14px 0 22px;
-    padding: 0 8px 10px;
-    font-family: var(--serif);
-    font-size: clamp(2.4rem, 9vw, 3.4rem);
-    font-weight: 700;
-    line-height: 1.1;
-    color: var(--berry);
-    background: linear-gradient(90deg, transparent, var(--gold), transparent) bottom / 100% 2px no-repeat;
-    animation: pop .6s cubic-bezier(.2, 1.4, .4, 1) both;
-    word-break: break-word;
-  }
-  .reveal .shh { color: var(--muted); margin: 0; }
-  @keyframes pop { from { transform: scale(.4) rotate(-4deg); opacity: 0; } }
+  ul.links .av { width: 34px; height: 34px; font-size: .85rem; }
+  ul.links li.sent .av { background: var(--mint); }
+  .who { min-width: 0; display: flex; flex-direction: column; }
+  .who b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .link { font-family: var(--mono); font-size: .72rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acts { display: flex; gap: 6px; }
+  .actions { margin-top: 12px; }
+  .actions .btn { width: 100%; }
 
   footer {
     position: relative; z-index: 1;
     text-align: center;
-    font-size: .82rem;
-    color: rgba(244,239,228,.45);
-    padding: 0 18px 32px;
+    font-size: .78rem;
+    color: var(--cream-faint);
+    padding: 10px 24px calc(28px + env(safe-area-inset-bottom));
   }
+  body.mode-reveal footer { display: none; }
 
-  .hidden { display: none !important; }
-
+  /* ---------- Telefon ---------- */
   @media (max-width: 540px) {
-    main { padding-top: 40px; }
-    .card { padding: 20px 18px; }
-    #add-excl .swap { display: none; }
-    #add-excl button { width: 100%; }
-    ul.links li { grid-template-columns: minmax(0, 1fr) auto; }
-    ul.links .link { grid-column: 1 / -1; grid-row: 2; }
-    .row button.big, .row button.secondary { flex: 1; }
+    #admin-view { padding-top: calc(36px + env(safe-area-inset-top)); }
+    .card { padding: 20px 16px; border-radius: 22px; }
+    .card-head { gap: 12px; }
+    .excl-form { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); }
+    .excl-form .btn { grid-column: 1 / -1; }
+    ul.links .link { display: none; }
+    ul.links.has-share li { grid-template-columns: auto minmax(0, 1fr); }
+    ul.links.has-share .acts { grid-column: 1 / -1; }
+    ul.links.has-share .acts .btn { flex: 1; }
   }
+
+  /* ---------- Animacje ---------- */
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+  @keyframes chip-in { from { transform: scale(.8); opacity: 0; } }
+  @keyframes bump { 50% { transform: scale(1.3); } }
+  @keyframes roll { to { transform: rotate(360deg); } }
+
   @media (prefers-reduced-motion: reduce) {
-    body::before, body::after, .reveal .name, ul.chips li { animation: none; }
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      animation-delay: 0s !important;
+      transition-duration: .01ms !important;
+    }
   }
 </style>
 </head>
 <body>
+<canvas id="snow" class="fx" aria-hidden="true"></canvas>
 <main>
 
   <!-- ===== Widok uczestnika ===== -->
-  <section id="reveal-view" class="hidden">
+  <section id="reveal-view" class="stage hidden">
     <header class="masthead">
-      <span class="kicker">✦ Losowanie prezentów ✦</span>
-      <h1>Secret Santa</h1>
+      <span class="kicker">Losowanie prezentów</span>
+      <h1>Secret <em>Santa</em></h1>
     </header>
-    <div class="card reveal">
-      <span class="bow" aria-hidden="true">🎀</span>
-      <p class="greeting" id="greeting"></p>
-      <p class="drawn-at hidden" id="drawn-at"></p>
-      <div id="reveal-btn-wrap">
-        <p class="sub">Upewnij się, że nikt nie zagląda Ci przez ramię 👀</p>
-        <button class="big" id="reveal-btn">🎁 Pokaż, kogo wylosowałem/am</button>
+
+    <p class="greeting" id="greeting"></p>
+    <p class="drawn-at hidden" id="drawn-at"></p>
+
+    <p class="sub">Upewnij się, że nikt nie zagląda Ci przez ramię 👀</p>
+
+    <p class="prompt">Osoba, której robisz prezent, to</p>
+    <div class="scratch" id="scratch">
+      <div class="ticket">
+        <p class="name" id="recipient" aria-hidden="true"></p>
       </div>
-      <div id="result" class="hidden">
-        <p class="label">Robisz prezent dla</p>
-        <div class="name" id="recipient"></div>
-        <p class="shh">Ćśś… nikomu nie mów! 🤫</p>
-      </div>
+      <canvas id="foil" role="img" aria-label="Złota warstwa do zdrapania"></canvas>
+    </div>
+    <div class="scratch-meta" id="scratch-meta">
+      <span>Zdrap palcem złotą warstwę</span>
+      <button class="mini" id="show-now">Pokaż teraz</button>
+    </div>
+
+    <div class="after hidden" id="after">
+      <p class="shh">Ćśś… nikomu nie mów 🤫</p>
+      <button class="ghost" id="veil-btn">🙈 Zakryj</button>
     </div>
   </section>
 
-  <section id="invalid-view" class="hidden">
+  <section id="invalid-view" class="stage hidden">
     <header class="masthead">
-      <span class="kicker">✦ Losowanie prezentów ✦</span>
-      <h1>Secret Santa</h1>
+      <span class="kicker">Losowanie prezentów</span>
+      <h1>Secret <em>Santa</em></h1>
     </header>
-    <div class="card reveal">
-      <span class="bow" aria-hidden="true">😕</span>
-      <p class="greeting">Coś tu nie gra</p>
-      <p class="sub" style="margin-bottom:0">Ten link jest nieprawidłowy lub uszkodzony.<br>Poproś organizatora o nowy.</p>
-    </div>
+    <div class="ornament" aria-hidden="true">✦</div>
+    <p class="greeting">Coś tu nie gra</p>
+    <p class="sub">Ten link jest nieprawidłowy lub uszkodzony.<br>Poproś organizatora o nowy.</p>
   </section>
 
   <!-- ===== Panel organizatora ===== -->
   <section id="admin-view" class="hidden">
     <header class="masthead">
-      <span class="kicker">✦ Panel organizatora ✦</span>
-      <h1>Secret Santa</h1>
+      <span class="kicker">Panel organizatora</span>
+      <h1>Secret <em>Santa</em></h1>
       <p class="sub">Dodaj uczestników, ustaw wykluczenia, wylosuj i roześlij linki.</p>
     </header>
 
@@ -379,10 +505,10 @@
         </div>
       </div>
       <form id="add-person" class="row">
-        <input id="person-name" placeholder="Imię, np. Ania" autocomplete="off">
-        <button type="submit">Dodaj</button>
+        <input id="person-name" placeholder="Imię, np. Ania" autocomplete="off" autocapitalize="words" aria-label="Imię uczestnika">
+        <button class="btn" type="submit">Dodaj</button>
       </form>
-      <div id="person-err" class="err"></div>
+      <div id="person-err" class="err" role="alert"></div>
       <ul class="chips" id="people"></ul>
     </div>
 
@@ -394,13 +520,13 @@
           <p class="hint">Te osoby nie wylosują siebie nawzajem — np. pary.</p>
         </div>
       </div>
-      <form id="add-excl" class="row">
+      <form id="add-excl" class="excl-form">
         <select id="excl-a" aria-label="Pierwsza osoba"></select>
         <span class="swap" aria-hidden="true">⇄</span>
         <select id="excl-b" aria-label="Druga osoba"></select>
-        <button type="submit">Dodaj parę</button>
+        <button class="btn" type="submit">Dodaj parę</button>
       </form>
-      <div id="excl-err" class="err"></div>
+      <div id="excl-err" class="err" role="alert"></div>
       <ul class="chips" id="exclusions"></ul>
     </div>
 
@@ -412,75 +538,238 @@
           <p class="hint">Każdy dostaje jedną osobę, nikt nie trafia na siebie.</p>
         </div>
       </div>
-      <div class="row">
-        <button class="big" id="draw">🎲 Losuj</button>
-        <button class="secondary" id="reset">Wyczyść wszystko</button>
+      <div class="draw-row">
+        <button class="btn big" id="draw"><span class="dice" aria-hidden="true">🎲</span><span class="lbl">Losuj</span></button>
+        <button class="btn secondary" id="reset" title="Usuń wszystkich uczestników i wykluczenia">Wyczyść</button>
       </div>
-      <div id="draw-err" class="err"></div>
+      <div id="draw-err" class="err" role="alert"></div>
       <div id="links-wrap" class="hidden">
-        <p class="drawn-at" id="admin-drawn-at"></p>
+        <p class="meta" id="admin-drawn-at"></p>
         <p class="note">Wyślij każdemu <b>jego</b> link. Wyników losowania tu nie widać — nawet Ty ich nie znasz 😉</p>
         <ul class="links" id="links"></ul>
-        <div class="row actions"><button class="secondary" id="copy-all">📋 Kopiuj wszystkie (imię: link)</button></div>
+        <div class="actions"><button class="btn secondary" id="copy-all">📋 Kopiuj wszystkie (imię: link)</button></div>
       </div>
     </div>
   </section>
 
 </main>
-<footer>Wszystko dzieje się w Twojej przeglądarce — nic nie jest wysyłane na serwer.</footer>
+<footer>🔒 Wszystko dzieje się w Twojej przeglądarce — nic nie jest wysyłane na serwer.</footer>
 
 <script src="santa.js"></script>
 <script>
 const { draw, encodeTicket, decodeTicket, formatDrawDate } = window.Santa;
+const $ = id => document.getElementById(id);
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const buzz = pattern => { try { navigator.vibrate && navigator.vibrate(pattern); } catch {} };
+
+// ---------- Śnieg ----------
+(function snow() {
+  const c = $("snow");
+  if (reducedMotion) { c.remove(); return; }
+  const ctx = c.getContext("2d");
+  let w = 0, h = 0, flakes = [], last = performance.now();
+  const make = anywhere => {
+    const z = Math.random(); // głębia: większe = bliżej, szybciej, jaśniej
+    return { x: Math.random() * w, y: anywhere ? Math.random() * h : -8, r: .6 + z * 2.1, vy: 14 + z * 40,
+             ph: Math.random() * 6.28, vs: .4 + Math.random() * .8, a: .18 + z * .55 };
+  };
+  function resize() {
+    const d = Math.min(devicePixelRatio || 1, 2);
+    w = innerWidth; h = innerHeight;
+    c.width = w * d; c.height = h * d;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    const n = Math.round(Math.min(110, (w * h) / 7500));
+    while (flakes.length < n) flakes.push(make(true));
+    flakes.length = n;
+  }
+  function tick(t) {
+    const dt = Math.min((t - last) / 1000, .05); last = t;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#fff";
+    for (const f of flakes) {
+      f.y += f.vy * dt; f.ph += f.vs * dt;
+      if (f.y > h + 8) Object.assign(f, make(false));
+      ctx.globalAlpha = f.a;
+      ctx.beginPath();
+      ctx.arc(f.x + Math.sin(f.ph) * f.r * 7, f.y, f.r, 0, 6.283);
+      ctx.fill();
+    }
+    requestAnimationFrame(tick);
+  }
+  addEventListener("resize", resize);
+  resize();
+  requestAnimationFrame(tick);
+})();
 
 // ---------- Widok uczestnika ----------
 const token = new URLSearchParams(location.hash.slice(1)).get("t");
 if (token) {
-  try {
-    const { g, r, drawnAt } = decodeTicket(token);
-    document.getElementById("reveal-view").classList.remove("hidden");
-    if (drawnAt) {
-      const el = document.getElementById("drawn-at");
-      el.textContent = `Losowanie z ${formatDrawDate(drawnAt)}`;
-      el.classList.remove("hidden");
-    }
-    document.getElementById("greeting").textContent = `Cześć, ${g}! 👋`;
-    document.getElementById("recipient").textContent = r;
-    document.getElementById("reveal-btn").onclick = () => {
-      document.getElementById("reveal-btn-wrap").classList.add("hidden");
-      document.getElementById("result").classList.remove("hidden");
-    };
-  } catch {
-    document.getElementById("invalid-view").classList.remove("hidden");
-  }
+  let ticket = null;
+  try { ticket = decodeTicket(token); } catch {}
+  document.body.classList.add("mode-reveal");
+  if (ticket) initReveal(ticket);
+  else $("invalid-view").classList.remove("hidden");
 } else {
   initAdmin();
 }
 
+function initReveal({ g, r, drawnAt }) {
+  $("reveal-view").classList.remove("hidden");
+  if (drawnAt) {
+    $("drawn-at").textContent = `Losowanie z ${formatDrawDate(drawnAt)}`;
+    $("drawn-at").classList.remove("hidden");
+  }
+  const em = document.createElement("em");
+  em.textContent = g;
+  $("greeting").append("Cześć, ", em, "!");
+
+  const name = $("recipient");
+  name.textContent = r;
+
+  // --- Złota folia do zdrapania ---
+  const c = $("foil"), ctx = c.getContext("2d", { willReadFrequently: true });
+  const box = c.getBoundingClientRect();
+  const d = Math.min(devicePixelRatio || 1, 3);
+  c.width = Math.round(box.width * d);
+  c.height = Math.round(box.height * d);
+  paintFoil(ctx, c.width, c.height, d);
+  $("scratch").classList.add("ready");
+
+  let down = false, last = null, done = false, lastCheck = 0;
+  const point = e => {
+    const b = c.getBoundingClientRect(), k = c.width / b.width;
+    return { x: (e.clientX - b.left) * k, y: (e.clientY - b.top) * k, k };
+  };
+  function scratch(p) {
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.lineCap = ctx.lineJoin = "round";
+    ctx.lineWidth = 40 * p.k;
+    const from = last || p;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(p.x + .01, p.y);
+    ctx.stroke();
+    last = p;
+  }
+  // Ułamek zdrapanej powierzchni (próbkowanie co 16. piksel)
+  function progress() {
+    const data = ctx.getImageData(0, 0, c.width, c.height).data;
+    let clear = 0, total = 0;
+    for (let i = 3; i < data.length; i += 64) { total++; if (data[i] < 128) clear++; }
+    return clear / total;
+  }
+  c.addEventListener("pointerdown", e => {
+    if (done) return;
+    e.preventDefault();
+    down = true; last = null;
+    c.setPointerCapture(e.pointerId);
+    scratch(point(e));
+  });
+  c.addEventListener("pointermove", e => {
+    if (!down) return;
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+    for (const ev of evs.length ? evs : [e]) scratch(point(ev));
+    const t = performance.now();
+    if (t - lastCheck > 200) { lastCheck = t; if (progress() > .5) finish(); }
+  });
+  const up = () => {
+    if (!down) return;
+    down = false; last = null;
+    if (progress() > .5) finish();
+  };
+  c.addEventListener("pointerup", up);
+  c.addEventListener("pointercancel", up);
+  $("show-now").onclick = finish;
+
+  function finish() {
+    if (done) return;
+    done = true; down = false;
+    c.classList.add("gone");
+    name.removeAttribute("aria-hidden");
+    $("scratch-meta").classList.add("hidden");
+    $("after").classList.remove("hidden");
+    buzz(20);
+    setTimeout(() => c.remove(), 700);
+  }
+
+  $("veil-btn").onclick = () => {
+    const veiled = name.classList.toggle("veiled");
+    $("veil-btn").textContent = veiled ? "👀 Pokaż" : "🙈 Zakryj";
+  };
+}
+
+function paintFoil(ctx, w, h, d) {
+  const g = ctx.createLinearGradient(0, 0, w, h);
+  g.addColorStop(0, "#b8913f");
+  g.addColorStop(.28, "#f3dfa2");
+  g.addColorStop(.5, "#c9a24a");
+  g.addColorStop(.74, "#f6e7b8");
+  g.addColorStop(1, "#a8823a");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+  // delikatne ukośne prążki
+  ctx.globalAlpha = .07;
+  ctx.strokeStyle = "#5b4314";
+  ctx.lineWidth = d;
+  ctx.beginPath();
+  for (let x = -h; x < w; x += 5 * d) { ctx.moveTo(x, 0); ctx.lineTo(x + h, h); }
+  ctx.stroke();
+  // metaliczny "szum"
+  for (let i = 0, n = (w * h) / (90 * d * d); i < n; i++) {
+    ctx.globalAlpha = .25;
+    ctx.fillStyle = Math.random() < .5 ? "#fff" : "#7a5a1e";
+    ctx.fillRect(Math.random() * w, Math.random() * h, d, d);
+  }
+  // napis
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "rgba(92,64,18,.6)";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `600 ${12 * d}px ui-sans-serif, system-ui, -apple-system, sans-serif`;
+  ctx.fillText("Z D R A P   T U T A J", w / 2, h / 2);
+  ctx.font = `${12 * d}px serif`;
+  ctx.fillText("✦", w / 2 - 92 * d, h / 2);
+  ctx.fillText("✦", w / 2 + 92 * d, h / 2);
+}
+
 // ---------- Panel organizatora ----------
 function initAdmin() {
-  document.getElementById("admin-view").classList.remove("hidden");
+  $("admin-view").classList.remove("hidden");
   const STORE = "secret-santa-admin";
   let state = JSON.parse(localStorage.getItem(STORE) || '{"people":[],"exclusions":[]}');
   const save = () => localStorage.setItem(STORE, JSON.stringify(state));
-  const $ = id => document.getElementById(id);
   const esc = s => s.replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 
-  function render() {
+  const AV = ["#b3261e", "#1f6f4f", "#a8823a", "#7a3b69", "#3d5a80", "#c0663a", "#2a7f7a"];
+  const color = name => { let h = 0; for (const ch of name) h = (h * 31 + ch.codePointAt(0)) >>> 0; return AV[h % AV.length]; };
+  const initial = name => esc(Array.from(name)[0].toUpperCase());
+  const avatar = name => `<span class="av" style="--c:${color(name)}" aria-hidden="true">${initial(name)}</span>`;
+
+  function bumpCount() {
+    const el = $("people-count");
+    el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump");
+  }
+
+  // newPerson / newExcl: co właśnie dodano — tylko to dostaje animację wejścia
+  function render({ newPerson, newExcl } = {}) {
     $("people-count").textContent = state.people.length;
     $("people").innerHTML = state.people.length
-      ? state.people.map((p, i) => `<li><span>${esc(p)}</span><button class="x" data-del-person="${i}" aria-label="Usuń: ${esc(p)}">✕</button></li>`).join("")
+      ? state.people.map((p, i) => `<li${p === newPerson ? ' class="new"' : ""}>${avatar(p)}<span class="nm">${esc(p)}</span><button class="x" data-del-person="${i}" aria-label="Usuń: ${esc(p)}">✕</button></li>`).join("")
       : `<li class="empty">Nikogo jeszcze nie ma — dodaj pierwszą osobę.</li>`;
     const opts = state.people.map(p => `<option>${esc(p)}</option>`).join("");
     $("excl-a").innerHTML = opts; $("excl-b").innerHTML = opts;
     $("excl-a").disabled = $("excl-b").disabled = state.people.length < 2;
     if (state.people.length > 1) $("excl-b").selectedIndex = 1;
     $("exclusions").innerHTML = state.exclusions.length
-      ? state.exclusions.map(([a, b], i) => `<li><span>${esc(a)} <span class="swap">⇄</span> ${esc(b)}</span><button class="x" data-del-excl="${i}" aria-label="Usuń wykluczenie">✕</button></li>`).join("")
+      ? state.exclusions.map(([a, b], i) => `<li class="pair${i === newExcl ? " new" : ""}"><span class="nm">${esc(a)} <span class="swap">⇄</span> ${esc(b)}</span><button class="x" data-del-excl="${i}" aria-label="Usuń wykluczenie">✕</button></li>`).join("")
       : `<li class="empty">Brak wykluczeń.</li>`;
   }
 
-  function invalidateDraw() { $("links-wrap").classList.add("hidden"); $("draw-err").textContent = ""; }
+  function invalidateDraw() {
+    $("links-wrap").classList.add("hidden");
+    $("draw-err").textContent = "";
+    $("draw").querySelector(".lbl").textContent = "Losuj";
+  }
   function clearErrs() { $("person-err").textContent = ""; $("excl-err").textContent = ""; }
 
   $("person-name").oninput = clearErrs;
@@ -492,7 +781,7 @@ function initAdmin() {
     if (!name) return;
     if (state.people.some(p => p.toLowerCase() === name.toLowerCase())) { $("person-err").textContent = "Ta osoba już jest na liście."; return; }
     state.people.push(name); $("person-name").value = "";
-    save(); render(); invalidateDraw(); $("person-name").focus();
+    save(); render({ newPerson: name }); bumpCount(); invalidateDraw(); $("person-name").focus();
   };
 
   $("add-excl").onsubmit = e => {
@@ -501,7 +790,7 @@ function initAdmin() {
     const a = $("excl-a").value, b = $("excl-b").value;
     if (!a || !b || a === b) { $("excl-err").textContent = "Wybierz dwie różne osoby."; return; }
     if (state.exclusions.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) { $("excl-err").textContent = "Ta para już jest wykluczona."; return; }
-    state.exclusions.push([a, b]); save(); render(); invalidateDraw();
+    state.exclusions.push([a, b]); save(); render({ newExcl: state.exclusions.length - 1 }); invalidateDraw();
   };
 
   document.body.addEventListener("click", e => {
@@ -512,7 +801,7 @@ function initAdmin() {
       const name = state.people[dp];
       state.people.splice(dp, 1);
       state.exclusions = state.exclusions.filter(([a, b]) => a !== name && b !== name);
-      clearErrs(); save(); render(); invalidateDraw();
+      clearErrs(); save(); render(); bumpCount(); invalidateDraw();
     } else if (de !== undefined) {
       state.exclusions.splice(de, 1); clearErrs(); save(); render(); invalidateDraw();
     }
@@ -520,32 +809,90 @@ function initAdmin() {
 
   $("reset").onclick = () => {
     if (!confirm("Usunąć wszystkich uczestników i wykluczenia?")) return;
-    state = { people: [], exclusions: [] }; clearErrs(); save(); render(); invalidateDraw();
+    state = { people: [], exclusions: [] }; clearErrs(); save(); render(); bumpCount(); invalidateDraw();
   };
 
-  let lastLinks = [];
+  let lastLinks = [], rolling = false;
+  const canShare = typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches;
+
   $("draw").onclick = () => {
+    if (rolling) return;
     invalidateDraw();
     if (state.people.length < 2) { $("draw-err").textContent = "Potrzeba co najmniej 2 uczestników."; return; }
     const res = draw(state.people, state.exclusions);
     if (!res) { $("draw-err").textContent = "Nie da się wylosować przy tych wykluczeniach 😕 Usuń któreś z nich."; return; }
-    const base = location.href.split("#")[0];
-    const drawnAt = new Date();
-    lastLinks = state.people.map(p => ({ name: p, url: `${base}#t=${encodeTicket(p, res[p], drawnAt)}` }));
-    $("admin-drawn-at").textContent = `Losowanie z ${formatDrawDate(drawnAt)} — ta data będzie widoczna w każdym linku.`;
-    $("links").innerHTML = lastLinks.map((l, i) =>
-      `<li><b>${esc(l.name)}</b><span class="link">${esc(l.url)}</span><button class="secondary small" data-copy="${i}">Kopiuj</button></li>`).join("");
-    $("links-wrap").classList.remove("hidden");
+
+    const btn = $("draw"), lbl = btn.querySelector(".lbl");
+    rolling = true;
+    btn.classList.add("rolling"); lbl.textContent = "Losuję…";
+    buzz(10);
+
+    setTimeout(() => {
+      rolling = false;
+      btn.classList.remove("rolling"); lbl.textContent = "Losuj ponownie";
+      const base = location.href.split("#")[0];
+      const drawnAt = new Date();
+      lastLinks = state.people.map(p => ({ name: p, url: `${base}#t=${encodeTicket(p, res[p], drawnAt)}` }));
+      $("admin-drawn-at").textContent = `Losowanie z ${formatDrawDate(drawnAt)} — ta data będzie widoczna w każdym linku.`;
+      $("links").classList.toggle("has-share", canShare);
+      $("links").innerHTML = lastLinks.map((l, i) =>
+        `<li style="--i:${i}">${avatar(l.name)}<span class="who"><b>${esc(l.name)}</b><span class="link">${esc(l.url)}</span></span>` +
+        `<span class="acts">${canShare ? `<button class="btn small" data-share="${i}">↗ Wyślij</button>` : ""}` +
+        `<button class="btn secondary small" data-copy="${i}">Kopiuj</button></span></li>`).join("");
+      $("links-wrap").classList.remove("hidden");
+
+      buzz([10, 30, 20]);
+      const top = $("links-wrap").getBoundingClientRect().top;
+      if (top > innerHeight * .6) scrollBy({ top: top - 90, behavior: reducedMotion ? "auto" : "smooth" });
+    }, reducedMotion ? 0 : 750);
   };
 
-  async function copy(text, btn) {
-    await navigator.clipboard.writeText(text);
-    const old = btn.textContent;
-    btn.textContent = "✓ Skopiowano"; btn.classList.add("copied");
-    setTimeout(() => { btn.textContent = old; btn.classList.remove("copied"); }, 1500);
+  function markSent(i) {
+    const li = $("links").children[i];
+    if (!li) return;
+    li.classList.add("sent");
+    li.querySelector(".av").textContent = "✓";
   }
-  $("links").onclick = e => { const i = e.target.dataset.copy; if (i !== undefined) copy(lastLinks[i].url, e.target); };
-  $("copy-all").onclick = e => copy(lastLinks.map(l => `${l.name}: ${l.url}`).join("\n"), e.target);
+
+  async function writeClipboard(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;opacity:0;top:0";
+      document.body.append(ta); ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    }
+  }
+  async function copy(text, btn) {
+    if (btn.classList.contains("copied")) return true;
+    if (!await writeClipboard(text)) return false;
+    const old = btn.innerHTML;
+    btn.textContent = "✓ Skopiowano"; btn.classList.add("copied");
+    buzz(10);
+    setTimeout(() => { btn.innerHTML = old; btn.classList.remove("copied"); }, 1500);
+    return true;
+  }
+
+  $("links").onclick = async e => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const { copy: ci, share: si } = btn.dataset;
+    if (ci !== undefined) {
+      if (await copy(lastLinks[ci].url, btn)) markSent(+ci);
+    } else if (si !== undefined) {
+      const l = lastLinks[si];
+      try {
+        await navigator.share({ title: "Secret Santa 🎁", text: `${l.name}, oto Twój link do losowania Secret Santa 🎁`, url: l.url });
+        markSent(+si);
+      } catch {} // anulowane przez użytkownika
+    }
+  };
+  $("copy-all").onclick = async e => {
+    if (await copy(lastLinks.map(l => `${l.name}: ${l.url}`).join("\n"), e.currentTarget)) lastLinks.forEach((_, i) => markSent(i));
+  };
 
   render();
 }
