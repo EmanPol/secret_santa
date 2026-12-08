@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secret Santa 🎅</title>
+<style>
+  :root { --red:#c0392b; --green:#1e7a4c; --bg:#fdf6ec; --card:#fff; --text:#2c2c2c; --muted:#777; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { text-align:center; color: var(--red); margin: 0 0 8px; }
+  .sub { text-align:center; color: var(--muted); margin: 0 0 32px; }
+  .card { background: var(--card); border-radius: 14px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+  .card h2 { margin: 0 0 12px; font-size: 1.1rem; }
+  .row { display:flex; gap:8px; flex-wrap: wrap; }
+  input, select { font: inherit; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; flex: 1; min-width: 140px; }
+  button { font: inherit; padding: 10px 16px; border: 0; border-radius: 8px; background: var(--green); color:#fff; cursor:pointer; }
+  button:hover { filter: brightness(1.1); }
+  button.secondary { background:#eee; color: var(--text); }
+  button.danger { background: transparent; color: var(--red); padding: 4px 8px; }
+  button.big { background: var(--red); font-size: 1.1rem; padding: 14px 28px; }
+  ul.list { list-style: none; padding: 0; margin: 12px 0 0; }
+  ul.list li { display:flex; justify-content: space-between; align-items:center; padding: 8px 10px; border-bottom: 1px solid #f0f0f0; gap: 8px; }
+  ul.list li:last-child { border-bottom: 0; }
+  .empty { color: var(--muted); font-style: italic; }
+  .err { color: var(--red); margin-top: 12px; }
+  .link { font-family: ui-monospace, monospace; font-size: .8rem; color: var(--muted); overflow:hidden; text-overflow: ellipsis; white-space: nowrap; flex:1; min-width:0; }
+  .reveal { text-align:center; }
+  .reveal .name { font-size: 2.6rem; font-weight: 700; color: var(--green); margin: 24px 0; animation: pop .5s ease-out; }
+  @keyframes pop { from { transform: scale(.3); opacity:0 } to { transform: scale(1); opacity:1 } }
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+
+  <!-- ===== Widok uczestnika ===== -->
+  <section id="reveal-view" class="hidden">
+    <h1>🎄 Secret Santa 🎄</h1>
+    <div class="card reveal">
+      <p id="greeting" style="font-size:1.2rem"></p>
+      <div id="reveal-btn-wrap">
+        <p class="sub" style="margin-bottom:16px">Upewnij się, że nikt nie zagląda Ci przez ramię 👀</p>
+        <button class="big" id="reveal-btn">🎁 Pokaż, kogo wylosowałem/am</button>
+      </div>
+      <div id="result" class="hidden">
+        <p>Robisz prezent dla:</p>
+        <div class="name" id="recipient"></div>
+        <p class="sub">Ćśś… nikomu nie mów! 🤫</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="invalid-view" class="hidden">
+    <h1>🎄 Secret Santa 🎄</h1>
+    <div class="card reveal"><p>Ten link jest nieprawidłowy lub uszkodzony 😕<br>Poproś organizatora o nowy.</p></div>
+  </section>
+
+  <!-- ===== Panel organizatora ===== -->
+  <section id="admin-view" class="hidden">
+    <h1>🎅 Secret Santa — panel organizatora</h1>
+    <p class="sub">Dodaj uczestników, ustaw wykluczenia, wylosuj i roześlij linki.</p>
+
+    <div class="card">
+      <h2>1. Uczestnicy</h2>
+      <form id="add-person" class="row">
+        <input id="person-name" placeholder="Imię (np. Ania)" autocomplete="off">
+        <button type="submit">Dodaj</button>
+      </form>
+      <ul class="list" id="people"></ul>
+    </div>
+
+    <div class="card">
+      <h2>2. Wykluczenia <span style="font-weight:normal;color:var(--muted);font-size:.9rem">(te osoby nie wylosują siebie nawzajem)</span></h2>
+      <form id="add-excl" class="row">
+        <select id="excl-a"></select>
+        <select id="excl-b"></select>
+        <button type="submit">Dodaj parę</button>
+      </form>
+      <ul class="list" id="exclusions"></ul>
+    </div>
+
+    <div class="card">
+      <h2>3. Losowanie</h2>
+      <div class="row">
+        <button class="big" id="draw">🎲 Losuj</button>
+        <button class="secondary" id="reset">Wyczyść wszystko</button>
+      </div>
+      <div id="draw-err" class="err"></div>
+      <div id="links-wrap" class="hidden">
+        <p class="sub" style="text-align:left;margin:16px 0 0">Wyślij każdemu <b>jego</b> link. Wyników losowania tu nie widać — nawet Ty ich nie znasz 😉</p>
+        <ul class="list" id="links"></ul>
+        <div class="row" style="margin-top:12px"><button class="secondary" id="copy-all">Kopiuj wszystkie (imię: link)</button></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// ---------- Kodowanie linków (zaciemnienie, żeby nie dało się podejrzeć "na oko") ----------
+const KEY = new TextEncoder().encode("ho-ho-ho-mikolaj-2026-🎅");
+
+function b64urlEncode(bytes) {
+  let s = ""; bytes.forEach(b => s += String.fromCharCode(b));
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function b64urlDecode(str) {
+  str = str.replace(/-/g, "+").replace(/_/g, "/");
+  while (str.length % 4) str += "=";
+  return Uint8Array.from(atob(str), c => c.charCodeAt(0));
+}
+function xor(bytes, salt) {
+  return bytes.map((b, i) => b ^ KEY[i % KEY.length] ^ salt[i % salt.length]);
+}
+function encodeTicket(giver, recipient) {
+  const salt = crypto.getRandomValues(new Uint8Array(6)); // każdy link wygląda inaczej
+  const data = new TextEncoder().encode(JSON.stringify({ g: giver, r: recipient }));
+  const out = new Uint8Array(salt.length + data.length);
+  out.set(salt); out.set(xor(data, salt), salt.length);
+  return b64urlEncode(out);
+}
+function decodeTicket(token) {
+  const all = b64urlDecode(token);
+  const salt = all.slice(0, 6);
+  const obj = JSON.parse(new TextDecoder().decode(xor(all.slice(6), salt)));
+  if (typeof obj.g !== "string" || typeof obj.r !== "string") throw new Error("bad");
+  return obj;
+}
+
+// ---------- Widok uczestnika ----------
+const token = new URLSearchParams(location.hash.slice(1)).get("t");
+if (token) {
+  try {
+    const { g, r } = decodeTicket(token);
+    document.getElementById("reveal-view").classList.remove("hidden");
+    document.getElementById("greeting").textContent = `Cześć, ${g}! 👋`;
+    document.getElementById("recipient").textContent = r;
+    document.getElementById("reveal-btn").onclick = () => {
+      document.getElementById("reveal-btn-wrap").classList.add("hidden");
+      document.getElementById("result").classList.remove("hidden");
+    };
+  } catch {
+    document.getElementById("invalid-view").classList.remove("hidden");
+  }
+} else {
+  initAdmin();
+}
+
+// ---------- Panel organizatora ----------
+function initAdmin() {
+  document.getElementById("admin-view").classList.remove("hidden");
+  const STORE = "secret-santa-admin";
+  let state = JSON.parse(localStorage.getItem(STORE) || '{"people":[],"exclusions":[]}');
+  const save = () => localStorage.setItem(STORE, JSON.stringify(state));
+  const $ = id => document.getElementById(id);
+  const esc = s => s.replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+  function render() {
+    $("people").innerHTML = state.people.length
+      ? state.people.map((p, i) => `<li><span>${esc(p)}</span><button class="danger" data-del-person="${i}">✕</button></li>`).join("")
+      : `<li class="empty">Brak uczestników</li>`;
+    const opts = state.people.map(p => `<option>${esc(p)}</option>`).join("");
+    $("excl-a").innerHTML = opts; $("excl-b").innerHTML = opts;
+    if (state.people.length > 1) $("excl-b").selectedIndex = 1;
+    $("exclusions").innerHTML = state.exclusions.length
+      ? state.exclusions.map(([a, b], i) => `<li><span>${esc(a)} ⇄ ${esc(b)}</span><button class="danger" data-del-excl="${i}">✕</button></li>`).join("")
+      : `<li class="empty">Brak wykluczeń</li>`;
+  }
+
+  function invalidateDraw() { $("links-wrap").classList.add("hidden"); $("draw-err").textContent = ""; }
+
+  $("add-person").onsubmit = e => {
+    e.preventDefault();
+    const name = $("person-name").value.trim();
+    if (!name) return;
+    if (state.people.some(p => p.toLowerCase() === name.toLowerCase())) { alert("Ta osoba już jest na liście."); return; }
+    state.people.push(name); $("person-name").value = "";
+    save(); render(); invalidateDraw(); $("person-name").focus();
+  };
+
+  $("add-excl").onsubmit = e => {
+    e.preventDefault();
+    const a = $("excl-a").value, b = $("excl-b").value;
+    if (!a || !b || a === b) { alert("Wybierz dwie różne osoby."); return; }
+    if (state.exclusions.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) return;
+    state.exclusions.push([a, b]); save(); render(); invalidateDraw();
+  };
+
+  document.body.addEventListener("click", e => {
+    const dp = e.target.dataset.delPerson, de = e.target.dataset.delExcl;
+    if (dp !== undefined) {
+      const name = state.people[dp];
+      state.people.splice(dp, 1);
+      state.exclusions = state.exclusions.filter(([a, b]) => a !== name && b !== name);
+      save(); render(); invalidateDraw();
+    } else if (de !== undefined) {
+      state.exclusions.splice(de, 1); save(); render(); invalidateDraw();
+    }
+  });
+
+  $("reset").onclick = () => {
+    if (!confirm("Usunąć wszystkich uczestników i wykluczenia?")) return;
+    state = { people: [], exclusions: [] }; save(); render(); invalidateDraw();
+  };
+
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // Losowe przypisanie z backtrackingiem: nikt nie losuje siebie ani osoby z wykluczenia.
+  function draw(people, exclusions) {
+    const banned = new Set(exclusions.flatMap(([a, b]) => [a + "\u0000" + b, b + "\u0000" + a]));
+    const ok = (g, r) => g !== r && !banned.has(g + "\u0000" + r);
+    const givers = shuffle([...people]);
+    const used = new Set(), result = {};
+    function go(i) {
+      if (i === givers.length) return true;
+      for (const r of shuffle([...people])) {
+        if (used.has(r) || !ok(givers[i], r)) continue;
+        used.add(r); result[givers[i]] = r;
+        if (go(i + 1)) return true;
+        used.delete(r);
+      }
+      return false;
+    }
+    return go(0) ? result : null;
+  }
+
+  let lastLinks = [];
+  $("draw").onclick = () => {
+    invalidateDraw();
+    if (state.people.length < 2) { $("draw-err").textContent = "Potrzeba co najmniej 2 uczestników."; return; }
+    const res = draw(state.people, state.exclusions);
+    if (!res) { $("draw-err").textContent = "Nie da się wylosować przy tych wykluczeniach 😕 Usuń któreś z nich."; return; }
+    const base = location.href.split("#")[0];
+    lastLinks = state.people.map(p => ({ name: p, url: `${base}#t=${encodeTicket(p, res[p])}` }));
+    $("links").innerHTML = lastLinks.map((l, i) =>
+      `<li><b>${esc(l.name)}</b><span class="link">${esc(l.url)}</span><button data-copy="${i}">Kopiuj</button></li>`).join("");
+    $("links-wrap").classList.remove("hidden");
+  };
+
+  async function copy(text, btn) {
+    await navigator.clipboard.writeText(text);
+    const old = btn.textContent; btn.textContent = "✓ Skopiowano"; setTimeout(() => btn.textContent = old, 1500);
+  }
+  $("links").onclick = e => { const i = e.target.dataset.copy; if (i !== undefined) copy(lastLinks[i].url, e.target); };
+  $("copy-all").onclick = e => copy(lastLinks.map(l => `${l.name}: ${l.url}`).join("\n"), e.target);
+
+  render();
+}
+</script>
+</body>
+</html>
