@@ -3,33 +3,326 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e2a20">
 <title>Secret Santa 🎅</title>
 <style>
-  :root { --red:#c0392b; --green:#1e7a4c; --bg:#fdf6ec; --card:#fff; --text:#2c2c2c; --muted:#777; }
+  :root {
+    --pine: #0e2a20;
+    --paper: #fffaf2;
+    --paper-2: #f5eee1;
+    --ink: #1f2a24;
+    --muted: #6d756f;
+    --line: #e8dfcf;
+    --berry: #b3261e;
+    --berry-2: #8e1c16;
+    --mint: #1f6f4f;
+    --gold: #c9a24a;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
-  main { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
-  h1 { text-align:center; color: var(--red); margin: 0 0 8px; }
-  .sub { text-align:center; color: var(--muted); margin: 0 0 32px; }
-  .card { background: var(--card); border-radius: 14px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
-  .card h2 { margin: 0 0 12px; font-size: 1.1rem; }
-  .row { display:flex; gap:8px; flex-wrap: wrap; }
-  input, select { font: inherit; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; flex: 1; min-width: 140px; }
-  button { font: inherit; padding: 10px 16px; border: 0; border-radius: 8px; background: var(--green); color:#fff; cursor:pointer; }
-  button:hover { filter: brightness(1.1); }
-  button.secondary { background:#eee; color: var(--text); }
-  button.danger { background: transparent; color: var(--red); padding: 4px 8px; }
-  button.big { background: var(--red); font-size: 1.1rem; padding: 14px 28px; }
-  ul.list { list-style: none; padding: 0; margin: 12px 0 0; }
-  ul.list li { display:flex; justify-content: space-between; align-items:center; padding: 8px 10px; border-bottom: 1px solid #f0f0f0; gap: 8px; }
-  ul.list li:last-child { border-bottom: 0; }
-  .empty { color: var(--muted); font-style: italic; }
-  .err { color: var(--red); margin-top: 12px; }
-  .link { font-family: ui-monospace, monospace; font-size: .8rem; color: var(--muted); overflow:hidden; text-overflow: ellipsis; white-space: nowrap; flex:1; min-width:0; }
-  .reveal { text-align:center; }
-  .reveal .name { font-size: 2.6rem; font-weight: 700; color: var(--green); margin: 24px 0; animation: pop .5s ease-out; }
-  @keyframes pop { from { transform: scale(.3); opacity:0 } to { transform: scale(1); opacity:1 } }
-  .hidden { display:none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--ink);
+    background:
+      radial-gradient(1100px 520px at 50% -8%, #24563f 0%, transparent 65%),
+      radial-gradient(800px 400px at 50% 110%, #0a1f17 0%, transparent 70%),
+      var(--pine);
+    background-attachment: fixed;
+  }
+
+  /* ---------- Śnieg ---------- */
+  body::before, body::after {
+    content: "";
+    position: fixed; inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::before {
+    background-image:
+      radial-gradient(1.6px 1.6px at 20px 30px, rgba(255,255,255,.75) 50%, transparent 52%),
+      radial-gradient(1.2px 1.2px at 90px 140px, rgba(255,255,255,.55) 50%, transparent 52%),
+      radial-gradient(2px 2px at 160px 70px, rgba(255,255,255,.6) 50%, transparent 52%),
+      radial-gradient(1.2px 1.2px at 210px 200px, rgba(255,255,255,.5) 50%, transparent 52%);
+    background-size: 240px 240px;
+    animation: snow-a 22s linear infinite;
+  }
+  body::after {
+    background-image:
+      radial-gradient(2.6px 2.6px at 60px 80px, rgba(255,255,255,.45) 50%, transparent 52%),
+      radial-gradient(2.2px 2.2px at 250px 260px, rgba(255,255,255,.35) 50%, transparent 52%),
+      radial-gradient(3px 3px at 310px 40px, rgba(255,255,255,.3) 50%, transparent 52%);
+    background-size: 380px 380px;
+    animation: snow-b 34s linear infinite;
+  }
+  @keyframes snow-a { to { background-position: 40px 240px; } }
+  @keyframes snow-b { to { background-position: -60px 380px; } }
+
+  main {
+    position: relative; z-index: 1;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 56px 18px 40px;
+  }
+
+  /* ---------- Nagłówek ---------- */
+  .masthead { text-align: center; margin-bottom: 36px; color: #f4efe4; }
+  .kicker {
+    display: inline-block;
+    font-size: .75rem; font-weight: 600;
+    letter-spacing: .22em; text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: clamp(2.4rem, 7vw, 3.4rem);
+    line-height: 1.05;
+    letter-spacing: -.01em;
+    margin: 0;
+  }
+  .masthead .sub { margin: 12px auto 0; max-width: 34ch; color: rgba(244,239,228,.68); }
+
+  /* ---------- Karty ---------- */
+  .card {
+    position: relative;
+    background: var(--paper);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 18px;
+    box-shadow:
+      0 1px 0 rgba(255,255,255,.7) inset,
+      0 24px 48px -24px rgba(0,0,0,.55),
+      0 2px 6px rgba(0,0,0,.12);
+  }
+  .card-head { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 18px; }
+  .step {
+    flex: none;
+    width: 34px; height: 34px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: var(--berry);
+    color: #fff;
+    font-family: var(--serif); font-weight: 700; font-size: 1.05rem;
+    box-shadow: 0 0 0 4px rgba(179,38,30,.12);
+  }
+  .card-head h2 {
+    margin: 2px 0 0;
+    font-family: var(--serif);
+    font-size: 1.35rem;
+    line-height: 1.2;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .card-head .hint { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+  .count {
+    font-family: var(--sans);
+    font-size: .75rem; font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--paper-2);
+    color: var(--muted);
+  }
+
+  /* ---------- Formularze ---------- */
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  input, select {
+    font: inherit;
+    height: 46px;
+    padding: 0 14px;
+    flex: 1; min-width: 140px;
+    color: var(--ink);
+    background: #fff;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input::placeholder { color: #a7aca8; }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--mint);
+    box-shadow: 0 0 0 4px rgba(31,111,79,.14);
+  }
+  select {
+    appearance: none; -webkit-appearance: none;
+    padding-right: 38px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236d756f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    cursor: pointer;
+  }
+  select:disabled { opacity: .55; cursor: not-allowed; }
+  .swap { color: var(--gold); font-size: 1.2rem; font-weight: 700; }
+
+  /* ---------- Przyciski ---------- */
+  button {
+    font: inherit; font-weight: 600;
+    height: 46px;
+    padding: 0 18px;
+    border: 0; border-radius: 12px;
+    background: var(--mint);
+    color: #fff;
+    cursor: pointer;
+    transition: transform .08s, filter .15s, background .15s, box-shadow .15s;
+  }
+  button:hover { filter: brightness(1.08); }
+  button:active { transform: translateY(1px); }
+  button:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(31,111,79,.25); }
+  button.secondary {
+    background: transparent;
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1.5px var(--line);
+  }
+  button.secondary:hover { filter: none; background: var(--paper-2); }
+  button.big {
+    height: 54px;
+    padding: 0 28px;
+    font-size: 1.08rem;
+    background: linear-gradient(180deg, #c7362d, var(--berry-2));
+    box-shadow: 0 10px 22px -10px rgba(179,38,30,.8), inset 0 1px 0 rgba(255,255,255,.2);
+  }
+  button.big:focus-visible { box-shadow: 0 0 0 4px rgba(179,38,30,.3); }
+  button.small { height: 36px; padding: 0 14px; font-size: .9rem; }
+  button.x {
+    width: 26px; height: 26px; padding: 0;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--muted);
+    font-size: .8rem; line-height: 1;
+  }
+  button.x:hover { filter: none; background: var(--berry); color: #fff; }
+
+  /* ---------- Pigułki (uczestnicy, wykluczenia) ---------- */
+  ul.chips { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  ul.chips li {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 5px 5px 14px;
+    border-radius: 999px;
+    background: var(--paper-2);
+    border: 1px solid var(--line);
+    font-weight: 500;
+    animation: chip-in .2s ease-out;
+  }
+  ul.chips li .swap { font-size: 1rem; margin: 0 2px; }
+  ul.chips li.empty {
+    padding: 0; background: none; border: 0;
+    color: var(--muted); font-style: italic; font-weight: 400;
+    animation: none;
+  }
+  @keyframes chip-in { from { transform: scale(.85); opacity: 0; } }
+
+  /* ---------- Komunikaty ---------- */
+  .err {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: #fbe9e7;
+    color: var(--berry-2);
+    font-size: .92rem;
+  }
+  .err:empty { display: none; }
+  .note {
+    margin: 20px 0 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #fbf3dc;
+    border-left: 3px solid var(--gold);
+    font-size: .92rem;
+    color: #5b4a1f;
+  }
+
+  /* ---------- Linki ---------- */
+  ul.links { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  ul.links li {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 8px 8px 14px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+  ul.links b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .link {
+    font-family: var(--mono); font-size: .78rem;
+    color: var(--muted);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  button.copied, button.copied:hover { background: var(--mint); color: #fff; box-shadow: none; }
+  .actions { margin-top: 14px; }
+
+  /* ---------- Widok uczestnika ---------- */
+  .reveal { text-align: center; padding: 52px 28px 40px; margin-top: 28px; }
+  .reveal::before {
+    /* wstążka */
+    content: "";
+    position: absolute; top: 0; bottom: 0; left: 50%;
+    width: 22px; transform: translateX(-50%);
+    background: linear-gradient(90deg, rgba(179,38,30,.06), rgba(179,38,30,.11), rgba(179,38,30,.06));
+    pointer-events: none;
+  }
+  .reveal > * { position: relative; }
+  .reveal > .bow {
+    position: absolute;
+    top: -34px; left: 50%; transform: translateX(-50%);
+    font-size: 56px; line-height: 1;
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,.3));
+  }
+  .drawn-at { font-size: .85rem; opacity: .7; margin: 0 0 12px; }
+  .greeting { font-family: var(--serif); font-size: 1.7rem; font-weight: 700; margin: 0 0 8px; }
+  .reveal .sub { color: var(--muted); margin: 0 auto 26px; max-width: 32ch; }
+  .label {
+    margin: 4px 0 0;
+    font-size: .75rem; font-weight: 600;
+    letter-spacing: .2em; text-transform: uppercase;
+    color: var(--muted);
+  }
+  .reveal .name {
+    display: inline-block;
+    margin: 14px 0 22px;
+    padding: 0 8px 10px;
+    font-family: var(--serif);
+    font-size: clamp(2.4rem, 9vw, 3.4rem);
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--berry);
+    background: linear-gradient(90deg, transparent, var(--gold), transparent) bottom / 100% 2px no-repeat;
+    animation: pop .6s cubic-bezier(.2, 1.4, .4, 1) both;
+    word-break: break-word;
+  }
+  .reveal .shh { color: var(--muted); margin: 0; }
+  @keyframes pop { from { transform: scale(.4) rotate(-4deg); opacity: 0; } }
+
+  footer {
+    position: relative; z-index: 1;
+    text-align: center;
+    font-size: .82rem;
+    color: rgba(244,239,228,.45);
+    padding: 0 18px 32px;
+  }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 540px) {
+    main { padding-top: 40px; }
+    .card { padding: 20px 18px; }
+    #add-excl .swap { display: none; }
+    #add-excl button { width: 100%; }
+    ul.links li { grid-template-columns: minmax(0, 1fr) auto; }
+    ul.links .link { grid-column: 1 / -1; grid-row: 2; }
+    .row button.big, .row button.secondary { flex: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body::before, body::after, .reveal .name, ul.chips li { animation: none; }
+  }
 </style>
 </head>
 <body>
@@ -37,104 +330,120 @@
 
   <!-- ===== Widok uczestnika ===== -->
   <section id="reveal-view" class="hidden">
-    <h1>🎄 Secret Santa 🎄</h1>
+    <header class="masthead">
+      <span class="kicker">✦ Losowanie prezentów ✦</span>
+      <h1>Secret Santa</h1>
+    </header>
     <div class="card reveal">
-      <p id="greeting" style="font-size:1.2rem"></p>
+      <span class="bow" aria-hidden="true">🎀</span>
+      <p class="greeting" id="greeting"></p>
+      <p class="drawn-at hidden" id="drawn-at"></p>
       <div id="reveal-btn-wrap">
-        <p class="sub" style="margin-bottom:16px">Upewnij się, że nikt nie zagląda Ci przez ramię 👀</p>
+        <p class="sub">Upewnij się, że nikt nie zagląda Ci przez ramię 👀</p>
         <button class="big" id="reveal-btn">🎁 Pokaż, kogo wylosowałem/am</button>
       </div>
       <div id="result" class="hidden">
-        <p>Robisz prezent dla:</p>
+        <p class="label">Robisz prezent dla</p>
         <div class="name" id="recipient"></div>
-        <p class="sub">Ćśś… nikomu nie mów! 🤫</p>
+        <p class="shh">Ćśś… nikomu nie mów! 🤫</p>
       </div>
     </div>
   </section>
 
   <section id="invalid-view" class="hidden">
-    <h1>🎄 Secret Santa 🎄</h1>
-    <div class="card reveal"><p>Ten link jest nieprawidłowy lub uszkodzony 😕<br>Poproś organizatora o nowy.</p></div>
+    <header class="masthead">
+      <span class="kicker">✦ Losowanie prezentów ✦</span>
+      <h1>Secret Santa</h1>
+    </header>
+    <div class="card reveal">
+      <span class="bow" aria-hidden="true">😕</span>
+      <p class="greeting">Coś tu nie gra</p>
+      <p class="sub" style="margin-bottom:0">Ten link jest nieprawidłowy lub uszkodzony.<br>Poproś organizatora o nowy.</p>
+    </div>
   </section>
 
   <!-- ===== Panel organizatora ===== -->
   <section id="admin-view" class="hidden">
-    <h1>🎅 Secret Santa — panel organizatora</h1>
-    <p class="sub">Dodaj uczestników, ustaw wykluczenia, wylosuj i roześlij linki.</p>
+    <header class="masthead">
+      <span class="kicker">✦ Panel organizatora ✦</span>
+      <h1>Secret Santa</h1>
+      <p class="sub">Dodaj uczestników, ustaw wykluczenia, wylosuj i roześlij linki.</p>
+    </header>
 
     <div class="card">
-      <h2>1. Uczestnicy</h2>
+      <div class="card-head">
+        <span class="step">1</span>
+        <div>
+          <h2>Uczestnicy <span class="count" id="people-count">0</span></h2>
+          <p class="hint">Każdy dostanie swój własny link.</p>
+        </div>
+      </div>
       <form id="add-person" class="row">
-        <input id="person-name" placeholder="Imię (np. Ania)" autocomplete="off">
+        <input id="person-name" placeholder="Imię, np. Ania" autocomplete="off">
         <button type="submit">Dodaj</button>
       </form>
-      <ul class="list" id="people"></ul>
+      <div id="person-err" class="err"></div>
+      <ul class="chips" id="people"></ul>
     </div>
 
     <div class="card">
-      <h2>2. Wykluczenia <span style="font-weight:normal;color:var(--muted);font-size:.9rem">(te osoby nie wylosują siebie nawzajem)</span></h2>
+      <div class="card-head">
+        <span class="step">2</span>
+        <div>
+          <h2>Wykluczenia</h2>
+          <p class="hint">Te osoby nie wylosują siebie nawzajem — np. pary.</p>
+        </div>
+      </div>
       <form id="add-excl" class="row">
-        <select id="excl-a"></select>
-        <select id="excl-b"></select>
+        <select id="excl-a" aria-label="Pierwsza osoba"></select>
+        <span class="swap" aria-hidden="true">⇄</span>
+        <select id="excl-b" aria-label="Druga osoba"></select>
         <button type="submit">Dodaj parę</button>
       </form>
-      <ul class="list" id="exclusions"></ul>
+      <div id="excl-err" class="err"></div>
+      <ul class="chips" id="exclusions"></ul>
     </div>
 
     <div class="card">
-      <h2>3. Losowanie</h2>
+      <div class="card-head">
+        <span class="step">3</span>
+        <div>
+          <h2>Losowanie</h2>
+          <p class="hint">Każdy dostaje jedną osobę, nikt nie trafia na siebie.</p>
+        </div>
+      </div>
       <div class="row">
         <button class="big" id="draw">🎲 Losuj</button>
         <button class="secondary" id="reset">Wyczyść wszystko</button>
       </div>
       <div id="draw-err" class="err"></div>
       <div id="links-wrap" class="hidden">
-        <p class="sub" style="text-align:left;margin:16px 0 0">Wyślij każdemu <b>jego</b> link. Wyników losowania tu nie widać — nawet Ty ich nie znasz 😉</p>
-        <ul class="list" id="links"></ul>
-        <div class="row" style="margin-top:12px"><button class="secondary" id="copy-all">Kopiuj wszystkie (imię: link)</button></div>
+        <p class="drawn-at" id="admin-drawn-at"></p>
+        <p class="note">Wyślij każdemu <b>jego</b> link. Wyników losowania tu nie widać — nawet Ty ich nie znasz 😉</p>
+        <ul class="links" id="links"></ul>
+        <div class="row actions"><button class="secondary" id="copy-all">📋 Kopiuj wszystkie (imię: link)</button></div>
       </div>
     </div>
   </section>
 
 </main>
+<footer>Wszystko dzieje się w Twojej przeglądarce — nic nie jest wysyłane na serwer.</footer>
 
+<script src="santa.js"></script>
 <script>
-// ---------- Kodowanie linków (zaciemnienie, żeby nie dało się podejrzeć "na oko") ----------
-const KEY = new TextEncoder().encode("ho-ho-ho-mikolaj-2026-🎅");
-
-function b64urlEncode(bytes) {
-  let s = ""; bytes.forEach(b => s += String.fromCharCode(b));
-  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-function b64urlDecode(str) {
-  str = str.replace(/-/g, "+").replace(/_/g, "/");
-  while (str.length % 4) str += "=";
-  return Uint8Array.from(atob(str), c => c.charCodeAt(0));
-}
-function xor(bytes, salt) {
-  return bytes.map((b, i) => b ^ KEY[i % KEY.length] ^ salt[i % salt.length]);
-}
-function encodeTicket(giver, recipient) {
-  const salt = crypto.getRandomValues(new Uint8Array(6)); // każdy link wygląda inaczej
-  const data = new TextEncoder().encode(JSON.stringify({ g: giver, r: recipient }));
-  const out = new Uint8Array(salt.length + data.length);
-  out.set(salt); out.set(xor(data, salt), salt.length);
-  return b64urlEncode(out);
-}
-function decodeTicket(token) {
-  const all = b64urlDecode(token);
-  const salt = all.slice(0, 6);
-  const obj = JSON.parse(new TextDecoder().decode(xor(all.slice(6), salt)));
-  if (typeof obj.g !== "string" || typeof obj.r !== "string") throw new Error("bad");
-  return obj;
-}
+const { draw, encodeTicket, decodeTicket, formatDrawDate } = window.Santa;
 
 // ---------- Widok uczestnika ----------
 const token = new URLSearchParams(location.hash.slice(1)).get("t");
 if (token) {
   try {
-    const { g, r } = decodeTicket(token);
+    const { g, r, drawnAt } = decodeTicket(token);
     document.getElementById("reveal-view").classList.remove("hidden");
+    if (drawnAt) {
+      const el = document.getElementById("drawn-at");
+      el.textContent = `Losowanie z ${formatDrawDate(drawnAt)}`;
+      el.classList.remove("hidden");
+    }
     document.getElementById("greeting").textContent = `Cześć, ${g}! 👋`;
     document.getElementById("recipient").textContent = r;
     document.getElementById("reveal-btn").onclick = () => {
@@ -158,79 +467,61 @@ function initAdmin() {
   const esc = s => s.replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 
   function render() {
+    $("people-count").textContent = state.people.length;
     $("people").innerHTML = state.people.length
-      ? state.people.map((p, i) => `<li><span>${esc(p)}</span><button class="danger" data-del-person="${i}">✕</button></li>`).join("")
-      : `<li class="empty">Brak uczestników</li>`;
+      ? state.people.map((p, i) => `<li><span>${esc(p)}</span><button class="x" data-del-person="${i}" aria-label="Usuń: ${esc(p)}">✕</button></li>`).join("")
+      : `<li class="empty">Nikogo jeszcze nie ma — dodaj pierwszą osobę.</li>`;
     const opts = state.people.map(p => `<option>${esc(p)}</option>`).join("");
     $("excl-a").innerHTML = opts; $("excl-b").innerHTML = opts;
+    $("excl-a").disabled = $("excl-b").disabled = state.people.length < 2;
     if (state.people.length > 1) $("excl-b").selectedIndex = 1;
     $("exclusions").innerHTML = state.exclusions.length
-      ? state.exclusions.map(([a, b], i) => `<li><span>${esc(a)} ⇄ ${esc(b)}</span><button class="danger" data-del-excl="${i}">✕</button></li>`).join("")
-      : `<li class="empty">Brak wykluczeń</li>`;
+      ? state.exclusions.map(([a, b], i) => `<li><span>${esc(a)} <span class="swap">⇄</span> ${esc(b)}</span><button class="x" data-del-excl="${i}" aria-label="Usuń wykluczenie">✕</button></li>`).join("")
+      : `<li class="empty">Brak wykluczeń.</li>`;
   }
 
   function invalidateDraw() { $("links-wrap").classList.add("hidden"); $("draw-err").textContent = ""; }
+  function clearErrs() { $("person-err").textContent = ""; $("excl-err").textContent = ""; }
+
+  $("person-name").oninput = clearErrs;
 
   $("add-person").onsubmit = e => {
     e.preventDefault();
+    clearErrs();
     const name = $("person-name").value.trim();
     if (!name) return;
-    if (state.people.some(p => p.toLowerCase() === name.toLowerCase())) { alert("Ta osoba już jest na liście."); return; }
+    if (state.people.some(p => p.toLowerCase() === name.toLowerCase())) { $("person-err").textContent = "Ta osoba już jest na liście."; return; }
     state.people.push(name); $("person-name").value = "";
     save(); render(); invalidateDraw(); $("person-name").focus();
   };
 
   $("add-excl").onsubmit = e => {
     e.preventDefault();
+    clearErrs();
     const a = $("excl-a").value, b = $("excl-b").value;
-    if (!a || !b || a === b) { alert("Wybierz dwie różne osoby."); return; }
-    if (state.exclusions.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) return;
+    if (!a || !b || a === b) { $("excl-err").textContent = "Wybierz dwie różne osoby."; return; }
+    if (state.exclusions.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) { $("excl-err").textContent = "Ta para już jest wykluczona."; return; }
     state.exclusions.push([a, b]); save(); render(); invalidateDraw();
   };
 
   document.body.addEventListener("click", e => {
-    const dp = e.target.dataset.delPerson, de = e.target.dataset.delExcl;
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const dp = btn.dataset.delPerson, de = btn.dataset.delExcl;
     if (dp !== undefined) {
       const name = state.people[dp];
       state.people.splice(dp, 1);
       state.exclusions = state.exclusions.filter(([a, b]) => a !== name && b !== name);
-      save(); render(); invalidateDraw();
+      clearErrs(); save(); render(); invalidateDraw();
     } else if (de !== undefined) {
-      state.exclusions.splice(de, 1); save(); render(); invalidateDraw();
+      state.exclusions.splice(de, 1); clearErrs(); save(); render(); invalidateDraw();
     }
   });
 
   $("reset").onclick = () => {
     if (!confirm("Usunąć wszystkich uczestników i wykluczenia?")) return;
-    state = { people: [], exclusions: [] }; save(); render(); invalidateDraw();
+    state = { people: [], exclusions: [] }; clearErrs(); save(); render(); invalidateDraw();
   };
-
-  function shuffle(a) {
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
-  }
-
-  // Losowe przypisanie z backtrackingiem: nikt nie losuje siebie ani osoby z wykluczenia.
-  function draw(people, exclusions) {
-    const banned = new Set(exclusions.flatMap(([a, b]) => [a + "\u0000" + b, b + "\u0000" + a]));
-    const ok = (g, r) => g !== r && !banned.has(g + "\u0000" + r);
-    const givers = shuffle([...people]);
-    const used = new Set(), result = {};
-    function go(i) {
-      if (i === givers.length) return true;
-      for (const r of shuffle([...people])) {
-        if (used.has(r) || !ok(givers[i], r)) continue;
-        used.add(r); result[givers[i]] = r;
-        if (go(i + 1)) return true;
-        used.delete(r);
-      }
-      return false;
-    }
-    return go(0) ? result : null;
-  }
 
   let lastLinks = [];
   $("draw").onclick = () => {
@@ -239,15 +530,19 @@ function initAdmin() {
     const res = draw(state.people, state.exclusions);
     if (!res) { $("draw-err").textContent = "Nie da się wylosować przy tych wykluczeniach 😕 Usuń któreś z nich."; return; }
     const base = location.href.split("#")[0];
-    lastLinks = state.people.map(p => ({ name: p, url: `${base}#t=${encodeTicket(p, res[p])}` }));
+    const drawnAt = new Date();
+    lastLinks = state.people.map(p => ({ name: p, url: `${base}#t=${encodeTicket(p, res[p], drawnAt)}` }));
+    $("admin-drawn-at").textContent = `Losowanie z ${formatDrawDate(drawnAt)} — ta data będzie widoczna w każdym linku.`;
     $("links").innerHTML = lastLinks.map((l, i) =>
-      `<li><b>${esc(l.name)}</b><span class="link">${esc(l.url)}</span><button data-copy="${i}">Kopiuj</button></li>`).join("");
+      `<li><b>${esc(l.name)}</b><span class="link">${esc(l.url)}</span><button class="secondary small" data-copy="${i}">Kopiuj</button></li>`).join("");
     $("links-wrap").classList.remove("hidden");
   };
 
   async function copy(text, btn) {
     await navigator.clipboard.writeText(text);
-    const old = btn.textContent; btn.textContent = "✓ Skopiowano"; setTimeout(() => btn.textContent = old, 1500);
+    const old = btn.textContent;
+    btn.textContent = "✓ Skopiowano"; btn.classList.add("copied");
+    setTimeout(() => { btn.textContent = old; btn.classList.remove("copied"); }, 1500);
   }
   $("links").onclick = e => { const i = e.target.dataset.copy; if (i !== undefined) copy(lastLinks[i].url, e.target); };
   $("copy-all").onclick = e => copy(lastLinks.map(l => `${l.name}: ${l.url}`).join("\n"), e.target);
